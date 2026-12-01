@@ -4,7 +4,9 @@ et par jour), remboursements nettés, provisions annuelles au rythme, courbe jou
 from __future__ import annotations
 
 from datetime import date
+from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from hub.core.context import HubContext
@@ -163,3 +165,32 @@ def test_twelve_months_of_spending_per_category_for_yearly_targets(
     assert oct_["logement"] > 150_000  # plus d'un loyer : pas seulement le mois
     assert oct_["logement"] - sep["logement"] == 150_000  # glisse d'un mois : le loyer d'octobre
     assert "salaire" not in oct_  # les dépenses seulement
+
+
+def test_flows_columns_add_up_when_a_category_is_refunded(monkeypatch: pytest.MonkeyPatch) -> None:
+    from hub.domains.finance.classement.app import budget as budget_app
+
+    lines = [
+        Line("alimentation", "variable", -30_000, 3),
+        Line("sante", "variable", 12_000, 1),  # remboursé au-delà de son coût sur la période
+        Line("logement", "fixed", -150_000, 1),
+        Line("3a", "savings", -50_000, 1),
+        Line("salaire", "income", 500_000, 1),
+    ]
+    monkeypatch.setattr(budget_app, "lines_for", lambda _c, _m: lines)
+    monkeypatch.setattr(budget_app, "category_names", lambda _c: {"sante": "Santé"})
+    f = budget_app.flows(None, "2026-10", aggregates_only=False)  # type: ignore[arg-type]
+
+    def total(xs: list[dict[str, Any]]) -> int:
+        return sum(int(x["total"]["minor"]) for x in xs)
+
+    groups = {g["group"]: g for g in f["groups"]}
+    # la colonne des revenus fait le revenu affiché, le remboursement en est une source nommée
+    assert total(f["sources"]) == f["income"]["minor"] == 512_000
+    assert {s["name"] for s in f["sources"]} == {"salaire", "Santé (remboursements)"}
+    # chaque groupe fait la somme de ses postes, aucun poste négatif
+    for g in groups.values():
+        assert total(g["items"]) == g["total"]["minor"]
+        assert all(i["total"]["minor"] > 0 for i in g["items"])
+    assert groups["variable"]["total"]["minor"] == 30_000
+    assert f["remainder"]["minor"] == 512_000 - 180_000 - 50_000

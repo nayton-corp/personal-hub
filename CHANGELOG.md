@@ -2,6 +2,16 @@
 
 ## [Non publié]
 
+## [0.30.1] · 2026-12-01
+
+### Corrigé
+
+- Budget, diagramme de flux : il suit la même règle que les chiffres du budget pour une
+  catégorie de dépense remboursée au-delà de son coût sur la période. Le remboursement en trop
+  devient une source de revenu nommée « (remboursements) » au lieu d'être compté dans le revenu
+  sans apparaître dans la colonne Revenus, et de réduire le total de son groupe sans réduire ses
+  postes : les trois colonnes font de nouveau le même total.
+
 ## [0.30.0] · 2026-11-18
 
 ### Modifié
