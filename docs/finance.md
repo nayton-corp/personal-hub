@@ -162,13 +162,15 @@ porte la révision et l'empreinte de chaque proposition ; si un import change ce
 proposition toucherait entre l'aperçu et la validation, elle revient avec une nouvelle
 révision (409) et rien n'est appliqué. Dans le Journal, le filtre « À catégoriser » groupe
 les écritures par contrepartie : « Ces N écritures » les recatégorise, « Toujours » crée une
-règle qui sert aussi aux prochains imports.
+règle qui sert aussi aux prochains imports. « Toujours » vers une autre catégorie remplace
+(désactive) l'ancienne règle de l'utilisateur au même motif, même sens et même compte
+(`create_rule` avec `replace`) : sans cela, à priorité égale, l'ancienne gagnait.
 
 | Proposition | Effet | Inverse |
 |---|---|---|
 | `recategorize` | catégorie d'une écriture (ou ventilation en lignes) | oui |
 | `correct_entry` | montant, date ou compte d'une écriture (`reason` obligatoire) : une annulation (`kind` `correction`, le montant opposé, `corrects_seq`) puis une remplaçante, la catégorie suivant ; l'original reste et porte ses corrections ; refusée pour une ouverture, une annulation ou une écriture déjà corrigée | oui (corrige la remplaçante avec les valeurs d'origine) |
-| `create_rule` · `disable_rule` | règle, appliquée tout de suite à ce qu'elle peut toucher | — |
+| `create_rule` · `disable_rule` | règle, appliquée tout de suite à ce qu'elle peut toucher ; `replace` désactive les règles `user-` au même motif vers une autre catégorie | — |
 | `set_plan_income` | revenus attendus du plan du budget, par mois, dès le 1er du mois (en ajout seul dans `plan_income`) ; sans montant, retour à la moyenne des trois derniers mois | oui |
 | `set_budget` | cible d'une catégorie de dépense ou d'épargne (elle fait alors l'épargne visée du plan), `amount_minor` tel que saisi avec sa `cadence` (`month` ou `year`, l'annuel n'est plus divisé par douze), dès le 1er du mois | oui |
 | `add_note` | note sur une écriture | — |

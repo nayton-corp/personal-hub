@@ -2,15 +2,15 @@
 
 ## [Non publié]
 
-## [0.30.1] · 2026-12-01
+## [0.30.2] · 2026-12-01
 
 ### Corrigé
 
-- Budget, diagramme de flux : il suit la même règle que les chiffres du budget pour une
-  catégorie de dépense remboursée au-delà de son coût sur la période. Le remboursement en trop
-  devient une source de revenu nommée « (remboursements) » au lieu d'être compté dans le revenu
-  sans apparaître dans la colonne Revenus, et de réduire le total de son groupe sans réduire ses
-  postes : les trois colonnes font de nouveau le même total.
+- Journal, « Toujours classer … ainsi » vers une autre catégorie : la nouvelle règle remplace
+  l'ancienne règle de l'utilisateur au même nom, même sens et même compte (`create_rule` avec
+  `replace`). Avant, à priorité égale, l'ancienne règle gagnait : l'écriture et les suivantes
+  restaient dans l'ancienne catégorie alors que l'écran annonçait « Classée en … ». Si une autre
+  règle passe encore devant, la fiche le dit au lieu d'annoncer un faux classement.
 
 ## [0.30.0] · 2026-11-18
 
