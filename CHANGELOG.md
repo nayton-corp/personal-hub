@@ -24,6 +24,10 @@
   totaux. Le surplus devient une source de revenu nommée « (remboursements) » : les trois
   colonnes font de nouveau le même total.
 - Budget, carte « écritures à classer » : le montant reste sur la même ligne que son texte.
+- Budget, la carte d'action du mois : masquer une carte (« à classer », dépassement, retard,
+  plan) laisse place à la suivante au lieu de ne plus rien montrer.
+- Tests d'écran : les données de démo vont jusqu'au jour même et ont deux catégories variables
+  dès le 1er ; le 1er du mois, le mois en cours était vide et les tests du Budget échouaient.
 
 ## [0.30.2] · 2026-12-01
 

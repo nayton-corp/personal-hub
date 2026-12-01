@@ -229,9 +229,14 @@ def test_a_fixed_target_is_set_per_year_from_the_plan_and_shows_on_the_month(pag
 
 
 def test_a_category_set_per_year_from_its_card_goes_to_per_year(page: Any) -> None:
-    lines = _budget(page)["lines"]
-    var = next(x for x in lines if x["group"] == "variable" and x["target"] and not x.get("yearly"))
     open_tab(page, "budget")
+    page.wait_for_selector("#budCats")
+    # une cible mensuelle d'abord : les tests du module ne tournent pas tous sur le même worker
+    lines = [x for x in _budget(page)["lines"] if x["group"] == "variable" and not x.get("yearly")]
+    var = next((x for x in lines if x["target"]), None)
+    if var is None:
+        var = next(x for x in lines if x["count"])
+        _target(page, var["category"], "300")
     page.locator(f'#budCats [data-a="cat"][data-v="{var["category"]}"]').click()
     page.wait_for_selector("#f-amt")
     page.locator('#sheet [data-a="f-how"][data-v="year"]').click()
