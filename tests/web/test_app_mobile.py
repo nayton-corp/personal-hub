@@ -106,7 +106,9 @@ def instance(
     }
     _hub(env, "db", "upgrade")
     demo = home / "demo"
-    demo_data.write(demo, dt.date.today())  # noqa: DTZ011 (le mois en cours doit avoir des données)
+    # le mois en cours doit avoir des données : les relevés s'arrêtent la veille du jour donné,
+    # donc demain, sinon le 1er du mois le mois en cours était vide
+    demo_data.write(demo, dt.date.today() + dt.timedelta(days=1))  # noqa: DTZ011
     for line in (demo / "accounts.tsv").read_text().splitlines():
         iban, name, options = line.split("\t")
         _hub(env, "finance", "accounts", "add", name, "--iban", iban, *options.split())

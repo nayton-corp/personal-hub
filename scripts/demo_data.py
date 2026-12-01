@@ -71,6 +71,9 @@ def transactions(start: dt.date, end: dt.date) -> dict[str, list[Tx]]:
                 Tx(day, -185_000, "Gérance Imaginaire SA", "Loyer", OUT, iban("00762099900000002"))
             )
             cur.append(Tx(day, -42_050, "Assurance Imaginaire", "Prime maladie", OUT))
+            # deux catégories variables dès le 1er : le mois en cours n'est jamais vide d'achats
+            cur.append(Tx(day, -4_500, "Migros", "Achat carte", CARD))
+            cur.append(Tx(day, -3_800, "Restaurant du Lac", "Achat carte", CARD))
         if day.day == 5:
             cur.append(Tx(day, -6_490, "Swisscom", "Abonnement mobile", OUT))
             cur.append(Tx(day, -1_890, "Netflix", "Abonnement", CARD))

@@ -11,6 +11,10 @@
   `replace`). Avant, à priorité égale, l'ancienne règle gagnait : l'écriture et les suivantes
   restaient dans l'ancienne catégorie alors que l'écran annonçait « Classée en … ». Si une autre
   règle passe encore devant, la fiche le dit au lieu d'annoncer un faux classement.
+- Budget, la carte d'action du mois : masquer une carte (« à classer », dépassement, retard,
+  plan) laisse place à la suivante au lieu de ne plus rien montrer.
+- Tests d'écran : les données de démo vont jusqu'au jour même et ont deux catégories variables
+  dès le 1er ; le 1er du mois, le mois en cours était vide et les tests du Budget échouaient.
 
 ## [0.30.0] · 2026-11-18
 
