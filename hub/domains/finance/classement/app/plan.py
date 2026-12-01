@@ -22,11 +22,13 @@ from sqlalchemy import Connection, text
 
 from hub.domains.finance.classement.app import upcoming
 from hub.domains.finance.classement.app.insights import (
+    REFUNDS,
     Target,
     category_groups,
     category_names,
     lines_for,
     off_budget,
+    refund_target,
     targets,
     yearly,
 )
@@ -134,9 +136,13 @@ def daily(conn: Connection, month: str, skip: frozenset[str], until: date | None
         },
     ).fetchall()
     base = base_currency()
+    refund_to = refund_target(conn)
+    refund_grp = category_groups(conn).get(refund_to or "", "")
     fx: FxTable | None = None
     by_day: dict[str, dict[str, int]] = {}
     for day, cat, grp, total, ccy in rows:
+        if cat == REFUNDS and refund_to is not None:
+            cat, grp = refund_to, refund_grp  # versés dans leur catégorie, comme report_for
         if grp not in EXPENSE_GROUPS or cat in skip:
             continue
         minor = int(total)

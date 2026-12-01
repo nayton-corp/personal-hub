@@ -15,17 +15,14 @@ export function sankeyData(f) {
   const srcs = f.sources.filter((s) => u(s.total) > 0).map((s) => ({ id: `src:${s.category}`, name: s.name, v: u(s.total), c: catLook(s.category, "income").color, ic: catLook(s.category, "income").icon, col: 0 }))
     .sort((a, b) => b.v - a.v);
   if (out > I) srcs.push({ id: "src:deficit", name: "Réserves", v: out - I, c: "var(--neg)", ic: "wallet", col: 0, note: "Les sorties dépassent les revenus : la différence vient de tes réserves." });
-  const tot = Math.max(I, out) || 1, R = Math.max(0, I - out), small = tot * 0.03;
+  const tot = Math.max(I, out) || 1, R = Math.max(0, I - out);
   const kids = (key) => {
     const cs = (g[key]?.items || []).filter((i) => u(i.total) > 0).map((i) => ({
       id: `c:${i.category}`, cat: i.category, name: i.name, v: u(i.total), c: catLook(i.category, key).color, ic: catLook(i.category, key).icon,
       uncl: i.category === UNCAT, sav: key === "savings", group: key,
     }));
-    cs.sort((x, y) => y.v - x.v);
-    const big = cs.filter((c) => c.v >= small), sm = cs.filter((c) => c.v < small);
-    if (sm.length > 1) big.push({ id: `c:autres-${key}`, name: key === "fixed" ? "Autres fixes" : key === "variable" ? "Autres variables" : "Autre épargne", v: sm.reduce((t, c) => t + c.v, 0), c: "var(--faint)", ic: "dots", others: sm });
-    else big.push(...sm);
-    return big;
+    // chaque poste a sa place, même petit : on y retrouve les lignes de « Mon budget »
+    return cs.sort((x, y) => y.v - x.v);
   };
   const mids = [
     { id: "g:fixed", g: "fixed", name: "Fixes", v: F, c: "var(--s1)", ic: "home", kids: kids("fixed") },
@@ -41,15 +38,16 @@ export function sankeyData(f) {
 }
 
 export function sankeySvg(sd, sel) {
-  const W = 358, nw = 9, X = [0, 122, 232], padL = 10, padM = 12, padR = 12, H0 = 460;
   const right = sd.mids.flatMap((m) => m.kids), totR = right.reduce((t, k) => t + k.v, 0) || 1;
+  const W = 358, nw = 9, X = [0, 122, 232], padL = 10, padM = 12, padR = 12, H0 = 460;
   const k = Math.min((H0 - padL * (sd.srcs.length - 1)) / sd.tot, (H0 - padM * (sd.mids.length - 1)) / sd.tot, (H0 - padR * Math.max(0, right.length - 1)) / totR);
-  const place = (arr, pad) => {
+  // `slot` : la place minimale d'un bloc, pour que le libellé d'un petit poste reste à côté de sa barre
+  const place = (arr, pad, slot = 0) => {
     let y = 0;
-    for (const n of arr) { n.h = Math.max(2, n.v * k); n.y = y; y += n.h + pad; }
+    for (const n of arr) { n.h = Math.max(2, n.v * k); n.y = y; y += Math.max(n.h + pad, slot); }
     return y - pad;
   };
-  const hL = place(sd.srcs, padL), hM = place(sd.mids, padM), hR = place(right, padR), H = Math.max(hL, hM, hR, 40) + 4;
+  const hL = place(sd.srcs, padL), hM = place(sd.mids, padM), hR = place(right, padR, 27), H = Math.max(hL, hM, hR, 40) + 4;
   for (const [arr, h] of [[sd.srcs, hL], [sd.mids, hM], [right, hR]]) for (const n of arr) n.y += (H - h) / 2;
   const all = [...sd.srcs, ...sd.mids, ...right], selN = all.find((n) => n.id === sel);
   const band = (xa, ya0, ya1, xb, yb0, yb1) => {
@@ -110,7 +108,6 @@ export function sankeyInfo(sd, sel) {
   if (n.col === 1 && n.g === "rest") sub = `${pct} · ni dépensé ni épargné à ce jour`;
   if (n.cat && !n.uncl && !n.sav) btn = `<button class="secondary" type="button" data-a="cat" data-v="${esc(n.cat)}">${ic("chev")}Ouvrir ${esc(n.name)}</button>`;
   if (n.uncl) btn = `<button class="secondary" type="button" data-a="gotodo">${ic("help")}Classer dans le journal</button>`;
-  if (n.others) sub = `${pct} · ${n.others.map((o) => esc(o.name)).join(", ")}`;
   if (n.sav) sub = `${pct} · versé sur la période`;
   if (n.note) sub = n.note;
   return `<div class="skinfo" role="status">

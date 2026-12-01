@@ -664,7 +664,7 @@ button.lg[aria-pressed="true"] { background: var(--accent-soft); border-color: t
 .bact { border: 1px solid var(--line); }
 .bact-head { display: grid; grid-template-columns: 30px minmax(0, 1fr) 32px; gap: 10px; align-items: start; }
 .bact-head b { display: block; font-size: .853rem; font-weight: 600; }
-.bact-head span > span { display: block; font-size: .765rem; color: var(--muted); margin-top: 2px; }
+.bact-head > span > span { display: block; font-size: .765rem; color: var(--muted); margin-top: 2px; }
 .bact-x { width: 44px; height: 44px; display: grid; place-items: center; color: var(--faint); margin: -10px -12px 0 0; }
 .bact-x .ic { width: 16px; height: 16px; }
 .bact-acts { display: flex; gap: 8px; margin-top: 12px; }

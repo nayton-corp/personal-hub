@@ -194,3 +194,29 @@ def test_flows_columns_add_up_when_a_category_is_refunded(monkeypatch: pytest.Mo
         assert all(i["total"]["minor"] > 0 for i in g["items"])
     assert groups["variable"]["total"]["minor"] == 30_000
     assert f["remainder"]["minor"] == 512_000 - 180_000 - 50_000
+
+
+def test_refunds_are_taken_off_the_spending_they_pay_back() -> None:
+    from hub.domains.finance.classement.app.insights import refunds_moved
+
+    groups = {"sante": "variable", "remboursements": "income"}
+    lines = [
+        Line("sante", "variable", -26_000, 2),
+        Line("remboursements", "income", 21_000, 1),
+        Line("salaire", "income", 500_000, 1),
+    ]
+    moved = refunds_moved(lines, "sante", groups)
+    assert {(x.category, x.group, x.minor, x.count) for x in moved} == {
+        ("sante", "variable", -5_000, 3),
+        ("salaire", "income", 500_000, 1),
+    }
+    t = Totals.of(moved)
+    # le revenu n'est plus gonflé, la dépense baisse d'autant : revenus − dépenses ne change pas
+    assert (t.income, t.variable) == (500_000, 5_000)
+    assert t.savings == Totals.of(lines).savings
+    # remboursé au-delà de la dépense : le surplus redevient un revenu (netted), jamais négatif
+    more = refunds_moved([Line("remboursements", "income", 30_000, 1)], "sante", groups)
+    assert Totals.of(more).variable == 0
+    assert Totals.of(more).income == 30_000
+    # sans catégorie cible, rien ne bouge
+    assert refunds_moved(lines, None, groups) == lines

@@ -71,7 +71,8 @@ export function render() {
     const sd = sankeyData(fe.data);
     if (B.sk && ![...sd.srcs, ...sd.mids, ...sd.mids.flatMap((x) => x.kids)].some((n) => n.id === B.sk)) B.sk = null;
     const spentF = sd.out - sd.S;
-    flow = `<p class="hint">Entré ${amount(sd.I)} · dépensé ${amount(spentF)} · épargné ${amount(sd.S)}</p>
+    flow = `<p class="hint bview-h">Tout ce qui est passé sur la période, rangé par nature : fixe, variable, épargne. Ton plan et les charges encore à payer sont dans « Catégories ».</p>
+      <p class="hint">Entré ${amount(sd.I)} · dépensé ${amount(spentF)} · épargné ${amount(sd.S)}</p>
       ${sd.tot > 1 ? `<div class="skcols" aria-hidden="true"><span>Revenus</span><span>Usage</span><span>Postes</span></div>${sankeySvg(sd, B.sk)}${sankeyInfo(sd, B.sk)}` : '<div class="empty">Aucun mouvement sur la période.</div>'}`;
   } else if (fe.status === "error") flow = errBox(`Flux indisponible : ${fe.error.message}`);
   // la tête, une action s'il y a lieu, Mon budget (ou le flux), la tendance

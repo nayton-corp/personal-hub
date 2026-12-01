@@ -8,6 +8,7 @@ import { base, units } from "../../format.js";
 import { store } from "../../store.js";
 import { closeSheet, errBox, esc, fill, ic, n0, nf, openSheet, pf, setPref, sgn, skel } from "../../ui.js";
 import { go } from "../../shell.js";
+import { LABEL } from "./bhero.js";
 import { model } from "./bmodel.js";
 import { firstVisit } from "./firstvisit.js";
 import { budgetPath } from "./budget.js";
@@ -57,10 +58,12 @@ function hero(k, perf) {
 function cards(b, f) {
   const m = b ? model(b) : null;
   let rest;
-  if (!m) rest = `<span class="l">Reste à vivre</span>${skel("block")}`;
+  if (!m) rest = `<span class="l">${LABEL}</span>${skel("block")}`;
   else if (m.T == null) rest = `<span class="l">Dépensé ce mois${ic("chev")}</span><span class="v num"><span class="money">${n0(m.spent)}</span></span><span class="s">Pas encore de budget</span>`;
   else {
-    rest = `<span class="l">Reste à vivre${ic("chev")}</span><span class="v num${m.rest < 0 ? " neg" : ""}"><span class="money">${nf(m.rest)}</span></span>
+    // le même reste que la tête du Budget (plan du mois), sous le même nom
+    const r = b.plan && b.plan.rest ? units(b.plan.rest) : m.rest;
+    rest = `<span class="l">${LABEL}${ic("chev")}</span><span class="v num${r < 0 ? " neg" : ""}"><span class="money">${nf(r)}</span></span>
       <span class="pbar thin" data-css="--c:${m.state.color}"><i data-css="width:${Math.min(100, m.ratio * 100).toFixed(1)}%"></i>${m.expected != null ?
         `<span class="pace" data-css="left:${(m.expected * 100).toFixed(1)}%"></span>` : ""}</span>
       <span class="s">${m.daysLeft != null ? `${m.daysLeft} jour${m.daysLeft > 1 ? "s" : ""} restant${m.daysLeft > 1 ? "s" : ""}` : esc(m.state.short)}</span>`;
