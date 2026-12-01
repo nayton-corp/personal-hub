@@ -563,21 +563,20 @@ export const actions = {
     const e = store.data(`/finance/entries/${encodeURIComponent(SH.arg)}`);
     if (!e) return;
     const cat = SH.tmp;
-    // avec « Toujours », la règle classe aussi cette écriture, sauf un choix déjà fait à la main
-    // (qu'une règle ne remplace jamais) : proposer les deux ensemble rendait la règle périmée
-    // dès que la catégorie de l'écriture passait la première
+    // avec « Toujours », la règle classe aussi l'écriture (sauf choix à la main, jamais remplacé) :
+    // proposer les deux ensemble périmait la règle ; replace : l'ancienne gagnait l'ex aequo
     const rule = SH.always && ruleKey(e);
     const manual = e.category && !["rule", "transfer"].includes(e.category.source);
     const items = rule && !manual ? [] : [["recategorize", { entry_id: e.id, category_id: cat }]];
-    // « seulement depuis ce compte » : la mensualité payée depuis la poche, pas tout ce qui
-    // part vers la même personne
-    if (rule) items.push(["create_rule", { pattern: rule, direction: e.amount.minor > 0 ? "credit" : "debit", category_id: cat, priority: ALWAYS_PRIORITY, ...(SH.only ? { account_id: e.account_id } : {}) }]);
+    // « seulement depuis ce compte » : la mensualité payée depuis la poche
+    if (rule) items.push(["create_rule", { pattern: rule, direction: e.amount.minor > 0 ? "credit" : "debit", category_id: cat, priority: ALWAYS_PRIORITY, replace: true, ...(SH.only ? { account_id: e.account_id } : {}) }]);
     SH.busy = true;
     SH.err = "";
     renderSheet();
     try {
       const [text, bad] = outcome(await proposeAndApprove(items));
-      if (bad) SH.err = text;
+      const after = bad || !rule || manual ? null : await api(`/finance/entries/${encodeURIComponent(e.id)}`).catch(() => null);
+      if (bad || (after && after.category?.id !== cat)) SH.err = bad ? text : "Règle créée, mais une autre règle passe devant pour cette écriture : enregistre-la sans « Toujours ».";
       else {
         const name = catMap()[cat]?.name || cat;
         closeSheet();
@@ -645,7 +644,7 @@ export const actions = {
     for (const g of gs) {
       const cat = picks[g.key];
       // la règle catégorise aussi, à l'application, les écritures en attente qui lui correspondent
-      if (always.has(g.key) && g.counterparty !== "(inconnu)") items.push(["create_rule", { pattern: g.counterparty, direction: g.direction, category_id: cat, priority: ALWAYS_PRIORITY }]);
+      if (always.has(g.key) && g.counterparty !== "(inconnu)") items.push(["create_rule", { pattern: g.counterparty, direction: g.direction, category_id: cat, priority: ALWAYS_PRIORITY, replace: true }]);
       else for (const id of g.entry_ids) items.push(["recategorize", { entry_id: id, category_id: cat }]);
     }
     if (!items.length) return;

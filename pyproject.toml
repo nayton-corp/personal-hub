@@ -1,6 +1,6 @@
 [project]
 name = "personal-hub"
-version = "0.30.0"
+version = "0.30.2"
 description = "Personal Hub : registre financier personnel, auto-hébergé"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
@@ -94,7 +94,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # textes en français : apostrophes et 
 "tests/collectors/fakebank.py" = ["E501"]
 "tests/finance/test_revolut.py" = ["E501"]
 # fixtures du registre d'un an, importées de test_app_reads (le paramètre redéfinit le nom)
-"tests/{brain/test_*,finance/test_tools,finance/test_sentinels}.py" = ["F811"]
+"tests/{brain/test_*,finance/test_tools,finance/test_sentinels,finance/test_rule_replace}.py" = ["F811"]
 "hub/domains/*/migrations/**" = ["E501"]
 # SQL assemblé à partir de noms de tables et de marques :n internes ; les valeurs restent liées
 "hub/domains/finance/classement/app/categorize_kinds.py" = ["S608"]

@@ -2,6 +2,16 @@
 
 ## [Non publié]
 
+## [0.30.2] · 2026-12-01
+
+### Corrigé
+
+- Journal, « Toujours classer … ainsi » vers une autre catégorie : la nouvelle règle remplace
+  l'ancienne règle de l'utilisateur au même nom, même sens et même compte (`create_rule` avec
+  `replace`). Avant, à priorité égale, l'ancienne règle gagnait : l'écriture et les suivantes
+  restaient dans l'ancienne catégorie alors que l'écran annonçait « Classée en … ». Si une autre
+  règle passe encore devant, la fiche le dit au lieu d'annoncer un faux classement.
+
 ## [0.30.0] · 2026-11-18
 
 ### Modifié

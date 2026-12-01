@@ -43,6 +43,9 @@ class CreateRule(Params):
     priority: int = Field(default=50, ge=1, le=10_000)
     # règle d'un seul compte ; son motif peut être vide : « tout débit de ce compte »
     account_id: str | None = Field(default=None, max_length=120)
+    # « Toujours classer X ainsi » : remplace les règles de l'utilisateur au même motif qui
+    # classaient ailleurs. Sinon, à priorité égale, l'ancienne gagnait et le choix était perdu.
+    replace: bool = False
 
     @model_validator(mode="after")
     def _pattern(self) -> CreateRule:
@@ -71,10 +74,29 @@ class CreateRuleHandler(RefreshAfter):
             account_id=params.account_id,
         )
 
-    def _changes(self, conn: Connection, params: CreateRule, rule_id: str) -> list[rules.Change]:
+    def _replaced(self, conn: Connection, params: CreateRule) -> list[rules.Rule]:
+        """Règles de l'utilisateur au même motif, même sens, même compte, autre catégorie."""
+        if not params.replace:
+            return []
+        pattern = params.normalized()
+        return [
+            r
+            for r in rules.list_rules(conn, active_only=True)
+            if r.id.startswith(USER_RULE_PREFIX)
+            and (r.field, r.pattern, r.direction, r.account_id)
+            == (params.field, pattern, params.direction, params.account_id)
+            and r.category_id != params.category_id
+        ]
+
+    def _changes(
+        self, conn: Connection, params: CreateRule, rule_id: str, replaced: list[rules.Rule]
+    ) -> list[rules.Change]:
         rule = self._rule(params, rule_id)
-        current = rules.load(conn)
-        return rules.changes(current.with_rule(rule), rules.candidates(conn), only=rule)
+        gone = {r.id for r in replaced}
+        kept = rules.RuleSet(
+            [r for r in rules.load(conn).rules if r.id not in gone], rules.own_ibans(conn)
+        )
+        return rules.changes(kept.with_rule(rule), rules.candidates(conn), only=rule)
 
     def preview(self, conn: Connection, params: BaseModel) -> Preview:
         assert isinstance(params, CreateRule)  # noqa: S101
@@ -86,7 +108,8 @@ class CreateRuleHandler(RefreshAfter):
             ).scalar()
             if account is None:
                 raise bad(f"compte inconnu : {params.account_id}")
-        found = self._changes(conn, params, PREVIEW_RULE_ID)
+        replaced = self._replaced(conn, params)
+        found = self._changes(conn, params, PREVIEW_RULE_ID, replaced)
         items = [(c.current.amount_minor, c.current.currency) for c in found]
         sample = _sample(conn, [c.current.entry_seq for c in found[:SAMPLE]])
         shape = {"search_text": "texte", "counterparty_iban": "IBAN", "bank_tx_code": "code"}
@@ -97,10 +120,18 @@ class CreateRuleHandler(RefreshAfter):
             what = (
                 f"« {account} » : {f'{what}, ' if params.normalized().strip() else ''}tout {sens}"
             )
+        instead = ""
+        if replaced:
+            olds = ", ".join(sorted({category_row(conn, r.category_id)[0] for r in replaced}))
+            instead = f" (remplace la règle vers {olds})"
         return Preview(
-            summary=f"Règle {what} → {name} : {len(found)} écriture{'s' if len(found) > 1 else ''}",
+            summary=(
+                f"Règle {what} → {name}{instead} : "
+                f"{len(found)} écriture{'s' if len(found) > 1 else ''}"
+            ),
             details={
                 "count": len(found),
+                "replaces": [{"rule_id": r.id, "category_id": r.category_id} for r in replaced],
                 "totals": totals_by_currency(items),
                 "entries": sample,
                 "to_category": params.category_id,
@@ -111,13 +142,17 @@ class CreateRuleHandler(RefreshAfter):
             fingerprint=fp(
                 "create_rule",
                 sorted((c.current.entry_id, c.current.categorization_seq or 0) for c in found),
+                sorted(r.id for r in replaced),
             ),
         )
 
     def apply(self, conn: Connection, params: BaseModel, proposal_id: str) -> dict[str, Any]:
         assert isinstance(params, CreateRule)  # noqa: S101
         rule_id = f"{USER_RULE_PREFIX}{new_id()}"
-        found = self._changes(conn, params, rule_id)
+        replaced = self._replaced(conn, params)
+        found = self._changes(conn, params, rule_id, replaced)
+        for old in replaced:
+            rules.set_active(conn, old.id, False)
         rule = rules.insert_rule(
             conn,
             id=rule_id,
@@ -133,7 +168,12 @@ class CreateRuleHandler(RefreshAfter):
         changed = rules.apply_changes(
             conn, [rules.Change(c.current, rule) for c in found], proposal_id
         )
-        return {"rule_id": rule.id, "changed": changed, "rules_version": version}
+        return {
+            "rule_id": rule.id,
+            "changed": changed,
+            "rules_version": version,
+            "replaced": [r.id for r in replaced],
+        }
 
 
 def _sample(conn: Connection, seqs: list[int]) -> list[dict[str, Any]]:
