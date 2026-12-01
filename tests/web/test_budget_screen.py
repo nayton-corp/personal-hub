@@ -229,9 +229,14 @@ def test_a_fixed_target_is_set_per_year_from_the_plan_and_shows_on_the_month(pag
 
 
 def test_a_category_set_per_year_from_its_card_goes_to_per_year(page: Any) -> None:
-    lines = _budget(page)["lines"]
-    var = next(x for x in lines if x["group"] == "variable" and x["target"] and not x.get("yearly"))
     open_tab(page, "budget")
+    page.wait_for_selector("#budCats")
+    # une cible mensuelle d'abord : les tests du module ne tournent pas tous sur le même worker
+    lines = [x for x in _budget(page)["lines"] if x["group"] == "variable" and not x.get("yearly")]
+    var = next((x for x in lines if x["target"]), None)
+    if var is None:
+        var = next(x for x in lines if x["count"])
+        _target(page, var["category"], "300")
     page.locator(f'#budCats [data-a="cat"][data-v="{var["category"]}"]').click()
     page.wait_for_selector("#f-amt")
     page.locator('#sheet [data-a="f-how"][data-v="year"]').click()
@@ -270,9 +275,40 @@ def test_a_new_category_with_a_target_keeps_its_target_to_confirm(page: Any) -> 
 
 def test_the_flow_shows_in_place_of_the_list(page: Any) -> None:
     open_tab(page, "budget")
+    # chaque vue dit ce qu'elle montre
+    assert "façon de la suivre" in page.inner_text("#budCats")
     page.locator('#budCats [data-a="bview"][data-v="flow"]').click()
     page.wait_for_selector("#budCats svg")
     assert page.locator("#budCats .fx-row").count() == 0
+    assert "rangé par nature" in page.inner_text("#budCats")
+    # chaque poste a sa place, aucun « Autres » fabriqué par l'écran
+    month = page.evaluate("new Date().toISOString().slice(0, 7)")
+    flows = _get(page, f"/finance/flows?month={month}&period=m")
+    posts = [i for g in flows["groups"] for i in g["items"] if i["total"]["minor"] > 0]
+    names = page.eval_on_selector_all(
+        "#budCats .sk-node .sk-name", "(xs) => xs.map((x) => x.textContent)"
+    )
+    assert all(p["name"] in names for p in posts)
+    assert not {"Autres fixes", "Autres variables", "Autre épargne"} & set(names)
     page.locator('#budCats [data-a="bview"][data-v="cats"]').click()
     page.wait_for_selector("#budCats .crow, #budCats .fx-row")
+    assert page.problems == []
+
+
+def test_what_is_left_to_classify_has_its_line_and_the_overview_the_same_rest(page: Any) -> None:
+    open_tab(page, "budget")
+    b = _budget(page)
+    uncl = next((x for x in b["lines"] if x["category"] == "a-categoriser"), None)
+    if uncl and uncl["spent"]["minor"] > 50:
+        assert page.locator('#budCats [data-a="gotodo"]').count() == 1
+    # l'aperçu montre le même reste que la tête du Budget, sous le même nom
+    open_tab(page, "apercu")
+    card = page.locator('#apercu .sumcard[data-v="budget"]').first
+    card.wait_for()
+    text = card.inner_text()
+    assert "Reste à dépenser" in text
+    assert "Reste à vivre" not in text
+    if b["plan"]["rest"] is not None:
+        shown = page.evaluate("(n) => n.replace(/[^0-9−-]/g, '')", card.locator(".v").inner_text())
+        assert int(shown.replace("−", "-")) == round(b["plan"]["rest"]["minor"] / 100)
     assert page.problems == []

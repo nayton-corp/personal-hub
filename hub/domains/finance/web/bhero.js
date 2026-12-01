@@ -109,7 +109,7 @@ export function hero(b, m) {
   </section>`;
 }
 
-// --- une carte d'action, au plus ---------------------------------------------------------------
+// --- une carte d'action, au plus : une carte masquée laisse place à la suivante ---------------------------------------------------------------
 
 const hidden = (key) => pref("bactHide", "") === `${iso()}|${key}`;
 const card = (key, icon, color, title, text, acts) => hidden(key) ? "" : `<section class="card bflat bact" aria-label="À faire">
@@ -120,27 +120,27 @@ const card = (key, icon, color, title, text, acts) => hidden(key) ? "" : `<secti
 export function action(b, m, up) {
   if (!m.current || P.period !== "m") return "";
   const uncl = m.lines.find((l) => l.category === UNCAT);
-  if (uncl && uncl.count) {
+  if (uncl && uncl.count && !hidden("uncat")) {
     return card("uncat", "help", "var(--warn)", `${uncl.count} écriture${uncl.count > 1 ? "s" : ""} à classer`,
       `${m0(uncl.s)} ${base()} ne sont dans aucune catégorie : le budget reste faux tant qu'elles sont là.`,
       '<button class="primary" type="button" data-a="gotodo">Classer maintenant</button>');
   }
   const over = m.lines.filter((l) => l.group !== "fixed" && l.t != null && !l.yearly && l.state === "over")
     .sort((x, y) => y.s - y.t - (x.s - x.t))[0];
-  if (over) {
+  if (over && !hidden(`over:${over.category}`)) {
     return card(`over:${over.category}`, "alert", "var(--neg)", `${esc(over.name)} : ${m0(over.s - over.t)} ${base()} au-dessus`,
       "Reprends-les sur une catégorie qui a de la marge, pour ce mois seulement : le total ne bouge pas.",
       `<button class="primary" type="button" data-a="bmove" data-v="${esc(over.category)}" aria-haspopup="dialog">${ic("swap")}Reprendre</button>
        <button class="secondary" type="button" data-a="cat" data-v="${esc(over.category)}">Changer la cible</button>`);
   }
   const late = up ? up.items.find((x) => x.status === "late") : null;
-  if (late) {
+  if (late && !hidden(`late:${late.category || late.name}`)) {
     return card(`late:${late.category || late.name}`, "clock", "var(--warn)", `${esc(late.name)} pas encore vu`,
       `Attendu vers le ${dayMonth(late.on)}. Vérifie qu'il n'a pas changé de compte ou de montant.`,
       late.category ? `<button class="secondary" type="button" data-a="cat" data-v="${esc(late.category)}">Voir</button>` : "");
   }
   const gap = b.plan && b.plan.unassigned ? u(b.plan.unassigned) : 0;
-  if (gap < -0.5) {
+  if (gap < -0.5 && !hidden("plan")) {
     return card("plan", "wallet", "var(--warn)", `Le plan dépasse les revenus de ${m0(-gap)} ${base()}`,
       "Les cibles et l'épargne visée demandent plus que les revenus attendus du mois.",
       '<button class="secondary" type="button" data-a="plan" aria-haspopup="dialog">Ajuster les cibles</button>');

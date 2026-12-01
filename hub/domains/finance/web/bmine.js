@@ -102,14 +102,17 @@ export function mine(b, m, up, flow) {
   const yearly = lines.filter((l) => l.yearly && l.yearly.target);
   const used = new Set([...fixed, ...monthly, ...yearly].map((l) => l.category));
   const loose = lines.filter((l) => !used.has(l.category) && l.s > 0.5);
+  // à catégoriser : compté dans le dépensé, donc visible ici, avec de quoi le classer
+  const uncl = m.lines.find((l) => l.category === UNCAT && l.s > 0.5);
   const off = b.off_budget || [];
   const seg = `<div class="seg small bview" role="group" aria-label="Affichage"><button type="button" data-a="bview" data-v="cats" aria-pressed="${view !== "flow"}">Catégories</button><button type="button" data-a="bview" data-v="flow" aria-pressed="${view === "flow"}">Flux</button></div>`;
   const head = `<div class="section-head"><h2 class="section-title" id="t-mine">Mon budget</h2><button class="linkish breg" type="button" data-a="plan" aria-haspopup="dialog">${ic("sliders")}Régler</button></div>${seg}`;
   if (view === "flow") return `<section class="card bflat" id="budCats" aria-labelledby="t-mine">${head}${flow}</section>`;
   const ms = monthly.reduce((t, c) => t + c.s, 0), mt = monthly.reduce((t, c) => t + c.t, 0);
   const ys = yearly.reduce((t, c) => t + u(c.yearly.spent), 0), yt = yearly.reduce((t, c) => t + u(c.yearly.target), 0);
-  const ls = loose.reduce((t, c) => t + c.s, 0);
-  const looseRows = loose.map((c) => row(c, `<span class="brest num">${m0(c.s)}</span>`, `${c.count} écriture${c.count > 1 ? "s" : ""} ce mois`)).join("")
+  const ls = loose.reduce((t, c) => t + c.s, 0) + (uncl ? uncl.s : 0);
+  const unclRow = uncl ? `<button class="crow" type="button" data-a="gotodo">${catMark(UNCAT, "variable")}<span><span class="crow-top"><b>À catégoriser</b><span class="brest num">${m0(uncl.s)}</span></span><span class="crow-st">${uncl.count} écriture${uncl.count > 1 ? "s" : ""} à classer · compté dans le dépensé</span></span></button>` : "";
+  const looseRows = unclRow + loose.map((c) => row(c, `<span class="brest num">${m0(c.s)}</span>`, `${c.count} écriture${c.count > 1 ? "s" : ""} ce mois`)).join("")
     + off.map((x) => {
       const net = u(x.net);
       return row({ category: x.category, name: x.name, group: "variable" }, `<span class="brest num">${net > 0 ? "−" : "+"}${m0(Math.abs(net))}</span>`, "hors budget · ne compte pas dans le reste");
@@ -117,8 +120,9 @@ export function mine(b, m, up, flow) {
   const body = fixedPart(fixed, up, m.current)
     + (monthly.length ? grp("Chaque mois", `${n0(ms)} / ${n0(mt)}`) + monthly.map((c) => monthRow(c, m.current ? m.expected : null)).join("") : "")
     + (yearly.length ? grp("Par an", `${n0(ys)} / ${n0(yt)}`) + yearly.map(yearRow).join("") : "")
-    + (loose.length + off.length ? grp("Sans cible", `${n0(ls)} dépensés`) + looseRows : "");
-  return `<section class="card bflat" id="budCats" aria-labelledby="t-mine">${head}${body || '<div class="empty">Aucune catégorie suivie pour l\'instant.</div>'}
+    + (loose.length + off.length + (uncl ? 1 : 0) ? grp("Sans cible", `${n0(ls)} dépensés`) + looseRows : "");
+  const lead = '<p class="hint bview-h">Ton plan : chaque catégorie rangée selon la façon de la suivre (charge fixe du mois, par mois, par an, sans cible). Le flux montre les mêmes montants rangés par nature.</p>';
+  return `<section class="card bflat" id="budCats" aria-labelledby="t-mine">${head}${body ? lead : ""}${body || '<div class="empty">Aucune catégorie suivie pour l\'instant.</div>'}
     <p class="hint bfoot-h">Les autres catégories, sans cible ni dépense ce mois, sont dans <button class="linkish" type="button" data-a="plan">Régler</button>.</p></section>`;
 }
 

@@ -26,7 +26,7 @@ from hub.domains.finance.classement.app.insights import (
     totals_json,
     yearly,
 )
-from hub.domains.finance.classement.app.totals import Totals
+from hub.domains.finance.classement.app.totals import Line, Totals, netted
 from hub.domains.finance.classement.model import pace
 from hub.domains.finance.registre.model import period as period_rules
 from hub.domains.finance.registre.model.amounts import (
@@ -45,15 +45,24 @@ def flows(
     conn: Connection, month: str, *, aggregates_only: bool, period: str = "m"
 ) -> dict[str, Any]:
     months = period_months(month, period)
-    lines = lines_for(conn, months)
+    raw = lines_for(conn, months)
     names = category_names(conn)
-    t = Totals.of(lines)
+    t = Totals.of(raw)
+    # les mêmes règles que les totaux : une catégorie de dépense remboursée au-delà de son coût
+    # passe en revenu, pour que chaque colonne du diagramme fasse le même total que les chiffres
+    refunded = {x.category for x in raw if x.group in EXPENSE_GROUPS and x.minor > 0}
+    lines = netted(raw)
+
+    def label(x: Line) -> str:
+        name = names.get(x.category, x.category)
+        back = x.group == "income" and x.category in refunded
+        return f"{name} (remboursements)" if back else name
 
     def items(group: str, sign: int) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = [
             {
                 "category": x.category,
-                "name": names.get(x.category, x.category),
+                "name": label(x),
                 "total": in_base(sign * x.minor),
                 "count": x.count,
             }

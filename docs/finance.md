@@ -71,6 +71,18 @@ par module (`make web`).
 - **Sans catégorie.** Les règles (lot 3) catégorisent à l'import ; ce qui reste sans
   catégorie compte en dépense variable si c'est négatif, en revenu sinon, sous le nom
   « À catégoriser », jusqu'à ce que tu le catégorises.
+- **Remboursements.** Un remboursement réduit la dépense qu'il rembourse, il n'est pas un
+  revenu. Classé dans la catégorie de la dépense, il la diminue ; classé dans
+  « Remboursements », il est versé dans Santé (`insights.REFUNDS_TO`), pour le budget, le flux,
+  la tendance, la courbe et les sentinelles. Une catégorie remboursée au-delà de ce qu'elle a
+  coûté sur la période tombe à 0 et le surplus compte en revenu (`totals.netted`), dans le flux
+  comme dans les totaux.
+- **Flux et « Mon budget ».** Deux vues du même mois, avec les mêmes montants par catégorie :
+  le flux range ce qui est passé par nature (fixe, variable, épargne), sans regrouper les petits
+  postes ; « Mon budget » range chaque catégorie selon la façon de la suivre (charges fixes du
+  mois, par mois, par an, sans cible) et montre ce qui reste à payer. « À catégoriser » compte
+  dans le dépensé et a sa ligne sous « Sans cible ». Une phrase sous chaque vue dit ce qu'elle
+  montre. L'aperçu montre le même « Reste à dépenser » que la tête du Budget.
 - **Portée aggregates.** Une catégorie de moins de 3 écritures sur la période rejoint
   « Autres » (flux, budget, résumé).
 - **Instantanés.** Une ligne par fin de mois depuis la première écriture, plus une pour

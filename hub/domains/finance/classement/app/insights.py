@@ -168,14 +168,41 @@ def monthly_expenses(lines: list[Line], year: frozenset[str]) -> int:
     )
 
 
+# « Remboursements » (caisse maladie, retours) : déduits de la dépense qu'ils remboursent, comme
+# un remboursement classé dans sa catégorie, pas comptés en revenu (le standard des apps de budget)
+REFUNDS = "remboursements"
+REFUNDS_TO = "sante"
+
+
+def refund_target(conn: Connection) -> str | None:
+    """La catégorie de dépense où vont les remboursements, si elle existe."""
+    groups = category_groups(conn)
+    return REFUNDS_TO if groups.get(REFUNDS_TO) in EXPENSE_GROUPS else None
+
+
+def refunds_moved(lines: list[Line], target: str | None, groups: dict[str, str]) -> list[Line]:
+    """Les lignes « Remboursements » versées dans la catégorie `target` (même groupe qu'elle)."""
+    if target is None or not any(x.category == REFUNDS for x in lines):
+        return lines
+    out: dict[tuple[str, str], Line] = {}
+    for x in lines:
+        if x.category == REFUNDS:
+            x = Line(target, groups[target], x.minor, x.count)
+        key = (x.category, x.group)
+        was = out.get(key)
+        out[key] = x if was is None else Line(*key, was.minor + x.minor, was.count + x.count)
+    return sorted(out.values(), key=lambda x: (x.minor, x.category))
+
+
 def report_for(conn: Connection, months: list[str]) -> Lines:
-    """Les totaux par catégorie du budget de la période, sans les catégories hors budget."""
+    """Les totaux par catégorie du budget de la période, sans les catégories hors budget, les
+    remboursements déduits de la catégorie qu'ils remboursent."""
     start, end = span(months)
     report = period_report(conn, start, end)
     off = off_budget(conn)
-    if not off:
-        return report
-    return Lines([x for x in report.lines if x.category not in off], report.missing_fx)
+    lines = [x for x in report.lines if x.category not in off]
+    lines = refunds_moved(lines, refund_target(conn), category_groups(conn))
+    return Lines(lines, report.missing_fx)
 
 
 def off_budget_lines(conn: Connection, months: list[str]) -> list[Line]:
