@@ -2,6 +2,36 @@
 
 ## [Non publié]
 
+## [0.31.1] · 2026-12-02
+
+### Corrigé
+
+- Publication : les versions 0.30.2 et 0.31.0 ont reçu leur tag sans être publiées (CI rouge le
+  1er du mois). Cette version publie leur contenu, décrit ci-dessous.
+
+## [0.31.0] · 2026-12-01
+
+### Modifié
+
+- Budget, remboursements : une écriture classée « Remboursements » réduit la dépense qu'elle
+  rembourse (Santé) au lieu de compter en revenu, dans le budget, le flux, la tendance, la
+  courbe du mois et les sentinelles. Le revenu n'est plus gonflé ; revenus − dépenses ne change
+  pas.
+- Budget, flux : chaque poste a sa place, les postes de moins de 3 % ne sont plus regroupés dans
+  « Autres fixes » ou « Autres variables » ; un petit poste garde la place de son libellé.
+- Budget, « Mon budget » : « À catégoriser », compté dans le dépensé, a sa ligne sous « Sans
+  cible » avec de quoi classer. Une phrase sous « Catégories » et sous « Flux » dit ce que
+  montre chaque vue.
+- Aperçu : la carte du budget montre le même « Reste à dépenser » que la tête du Budget (avant,
+  « Reste à vivre », un autre calcul).
+
+### Corrigé
+
+- Budget, flux : une catégorie de dépense remboursée au-delà de son coût suit la règle des
+  totaux. Le surplus devient une source de revenu nommée « (remboursements) » : les trois
+  colonnes font de nouveau le même total.
+- Budget, carte « écritures à classer » : le montant reste sur la même ligne que son texte.
+
 ## [0.30.2] · 2026-12-01
 
 ### Corrigé
@@ -11,10 +41,6 @@
   `replace`). Avant, à priorité égale, l'ancienne règle gagnait : l'écriture et les suivantes
   restaient dans l'ancienne catégorie alors que l'écran annonçait « Classée en … ». Si une autre
   règle passe encore devant, la fiche le dit au lieu d'annoncer un faux classement.
-- Budget, flux : une catégorie de dépense remboursée au-delà de son coût suit la règle des
-  totaux. Le surplus devient une source de revenu nommée « (remboursements) » : les trois
-  colonnes font de nouveau le même total.
-- Budget, carte « écritures à classer » : le montant reste sur la même ligne que son texte.
 - Budget, la carte d'action du mois : masquer une carte (« à classer », dépassement, retard,
   plan) laisse place à la suivante au lieu de ne plus rien montrer.
 - Tests d'écran : les données de démo vont jusqu'au jour même et ont deux catégories variables
