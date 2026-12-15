@@ -251,7 +251,7 @@ export function openAccount(preset = {}) {
     return b;
   };
   const liquid = check("ac-liquid", "Compte de liquidités", preset.liquid);
-  const budget = check("ac-budget", "Suivi par le budget", preset.budget_account);
+  const budget = check("ac-budget", "Compte de dépense", preset.budget_account);
   actions(box, "Créer avec Face ID", async () => {
     const params = {
       institution: institution.value.trim(),

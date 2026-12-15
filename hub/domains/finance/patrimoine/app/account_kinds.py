@@ -77,18 +77,21 @@ class EditAccount(Params):
     availability: Literal["auto", "immediate", "days", "locked"] | None = None
     category: Literal["auto", "cash", "funds", "crypto"] | None = None
     hidden: bool | None = None
+    # compte de dépense : son solde fait le reste à dépenser (classement/app/spendable.py) et
+    # ses mouvements entrent au budget ; une poche ou un compte d'épargne n'en est pas
+    budget_account: bool | None = None
     # montant visé en unités entières de la devise du compte ; 0 le retire
     target: int | None = Field(default=None, ge=0, le=1_000_000_000)
 
 
 class EditAccountHandler:
-    COLS = ("name", "goal", "availability", "category", "hidden", "target_minor")
+    COLS = ("name", "goal", "availability", "category", "hidden", "target_minor", "budget_account")
 
     def _row(self, conn: Connection, account_id: str) -> dict[str, Any]:
         row = conn.execute(
             text(
                 "SELECT institution, currency, name, goal, availability, category, hidden, "
-                "target_minor FROM accounts WHERE id = :a"
+                "target_minor, budget_account FROM accounts WHERE id = :a"
             ),
             {"a": account_id},
         ).first()
@@ -106,6 +109,7 @@ class EditAccountHandler:
             "category": p.category,
             "hidden": None if p.hidden is None else int(p.hidden),
             "target_minor": None if p.target is None else (p.target * row["unit"] or "auto"),
+            "budget_account": None if p.budget_account is None else int(p.budget_account),
         }
         out = {}
         for col, v in wanted.items():
@@ -130,6 +134,8 @@ class EditAccountHandler:
             return f"disponibilité {AVAILABILITY_LABEL[v]}" if v else "disponibilité déduite"
         if col == "category":
             return f"catégorie {CATEGORY_LABEL[v].lower()}" if v else "catégorie déduite"
+        if col == "budget_account":
+            return "compte de dépense" if v else "pas un compte de dépense"
         if col == "target_minor":
             return f"montant visé {v // unit:,}".replace(",", "'") if v else "sans montant visé"
         return "masqué" if v else "affiché"

@@ -13,9 +13,11 @@ from hub.domains.finance.classement.app.insights import (
     expense_budget,
     last_clbds,
     lines_for,
+    monthly_expenses,
     pillar3a_year,
     stale_accounts,
     to_categorize,
+    yearly,
 )
 from hub.domains.finance.classement.app.totals import Totals
 from hub.domains.finance.packs import CountryPack
@@ -240,8 +242,11 @@ def kpis(
     m1 = valuation.value_at(conn, (start - timedelta(days=1)).isoformat())
     dec31 = date(at.year - 1, 12, 31)
     y0 = valuation.value_at(conn, dec31.isoformat())
-    t = Totals.of(lines_for(conn, [month]))
+    lines = lines_for(conn, [month])
+    t = Totals.of(lines)
     budget = expense_budget(conn, month)
+    # le même écart au budget que l'écran : hors catégories suivies à l'année (budget.py)
+    used = monthly_expenses(lines, yearly(conn))
     q = Totals.of(lines_for(conn, previous_months(month, 3)))
     six = previous_months(month, 6)
     with_data = [m for m in six if lines_for(conn, [m])]
@@ -262,8 +267,8 @@ def kpis(
         "savings": in_base(t.savings),
         "savings_rate": ratio(t.savings, t.income),
         "budget": in_base(budget) if budget is not None else None,
-        "budget_used": ratio(t.expenses, budget) if budget else None,
-        "rest_to_live": in_base(budget - t.expenses) if budget is not None else None,
+        "budget_used": ratio(used, budget) if budget else None,
+        "rest_to_live": in_base(budget - used) if budget is not None else None,
         "days_left": days_left(month, today),
         "liquid": in_base(now.liquid),
         "months_covered": ratio(now.liquid, avg, 1) if avg > 0 else None,

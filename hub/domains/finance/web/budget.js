@@ -1,4 +1,4 @@
-// Budget : reste à vivre et rythme du mois, projection ; une action quand il y a lieu ; « Mon
+// Budget : reste à dépenser (réel) et écart au budget (prévu), courbe et projection ; une action quand il y a lieu ; « Mon
 // budget », un seul bloc où chaque catégorie suivie a une place (bmine.js), ou le diagramme de flux
 // à sa place ; la tendance sur six mois en bas. « Régler » règle toutes les catégories, et chacune
 // s'ouvre sur sa fiche (bfiche.js). Les montants, le rythme, l'état et la projection viennent de
@@ -49,6 +49,8 @@ function periodLabel(b) {
 // --- rendu ------------------------------------------------------------------------------------
 
 export function render() {
+  // un seul mode : le mois (la vue « 3 mois » est retirée, la tendance montre les mois d'avant)
+  if (P.period !== "m") P.period = "m";
   const be = store.use(budgetPath(P.month, P.period));
   const b = be.data;
   const fe = store.use(flowsPath());
@@ -59,7 +61,7 @@ export function render() {
       <button type="button" data-a="bm" data-v="-1" aria-label="Mois précédent" ${P.month <= oldest ? "disabled" : ""}>${ic("back")}</button>
       <b aria-live="polite">${esc(lab)}${b && monthStartDay() !== 1 ? `<small class="per-dates">${esc(spanLabel(b))}</small>` : ""}</b>
       <button type="button" data-a="bm" data-v="1" aria-label="Mois suivant" ${P.month >= store.today ? "disabled" : ""}>${ic("chev")}</button></div>
-    <div class="seg small" role="group" aria-label="Période"><button type="button" data-a="bper" data-v="m" aria-pressed="${P.period === "m"}">Mois</button><button type="button" data-a="bper" data-v="q" aria-pressed="${P.period === "q"}" aria-label="Trois mois complets avant le mois choisi">3 mois</button></div>`);
+`);
   if (be.status === "error") return fill($("budBody"), errBox(`Impossible de charger le budget : ${be.error.message}`));
   if (!b) return fill($("budBody"), skel());
   const m = model(b);
@@ -71,8 +73,7 @@ export function render() {
     const sd = sankeyData(fe.data);
     if (B.sk && ![...sd.srcs, ...sd.mids, ...sd.mids.flatMap((x) => x.kids)].some((n) => n.id === B.sk)) B.sk = null;
     const spentF = sd.out - sd.S;
-    flow = `<p class="hint bview-h">Tout ce qui est passé sur la période, rangé par nature : fixe, variable, épargne. Ton plan et les charges encore à payer sont dans « Catégories ».</p>
-      <p class="hint">Entré ${amount(sd.I)} · dépensé ${amount(spentF)} · épargné ${amount(sd.S)}</p>
+    flow = `<p class="hint">Entré ${amount(sd.I)} · dépensé ${amount(spentF)} · épargné ${amount(sd.S)}</p>
       ${sd.tot > 1 ? `<div class="skcols" aria-hidden="true"><span>Revenus</span><span>Usage</span><span>Postes</span></div>${sankeySvg(sd, B.sk)}${sankeyInfo(sd, B.sk)}` : '<div class="empty">Aucun mouvement sur la période.</div>'}`;
   } else if (fe.status === "error") flow = errBox(`Flux indisponible : ${fe.error.message}`);
   // la tête, une action s'il y a lieu, Mon budget (ou le flux), la tendance
@@ -186,10 +187,6 @@ export const actions = {
     openSheet("fiche", id);
   },
   bm: (v) => setMonth(shiftMonth(P.month, Number(v))),
-  bper: (v) => {
-    B.sk = null;
-    store.set({ period: v });
-  },
   month: (v) => {
     B.sk = null;
     store.set({ month: v, period: "m" });

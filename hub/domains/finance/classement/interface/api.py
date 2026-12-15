@@ -69,8 +69,9 @@ def build_router(host: Host) -> APIRouter:
         month: Annotated[str | None, Query(pattern=MONTH)] = None,
         period: Annotated[str, Query(pattern=PERIOD)] = "m",
     ) -> dict[str, Any]:
-        """Réel et cible par catégorie de dépense, dépassements, reste à vivre, jours restants.
-        `period=q` : les trois mois complets avant `month`."""
+        """Réel et cible par catégorie de dépense, dépassements, écart au budget, reste à
+        dépenser réel du mois en cours, jours restants. `period=q` : les trois mois complets
+        avant `month`."""
         m = checked_month(host, month)
         with engine.connect() as conn:
             return budget_app.budget(

@@ -2,6 +2,32 @@
 
 ## [Non publié]
 
+## [0.32.0] · 2026-12-15
+
+### Modifié
+
+- Budget, deux chiffres et deux seulement, chacun sous un seul nom partout (écran, aperçu,
+  assistant) :
+  - « Reste à dépenser » devient RÉEL : le solde des comptes de dépense, moins les charges fixes
+    encore dues et l'épargne visée pas encore versée. Un revenu en plus, une épargne qui varie,
+    un virement vers une poche sont suivis sans réglage. Mois en cours seulement ; la date des
+    soldes est dite quand elle n'est pas d'aujourd'hui.
+  - « Écart au budget » reste PRÉVU : cibles du mois − dépensé (hors catégories suivies à
+    l'année), nommé sous le chiffre (« sous le budget », « budget dépassé »). Le résumé du
+    patrimoine prend la même règle (il comptait aussi les catégories annuelles).
+- Comptes : réglage « Compte de dépense » sur chaque compte courant (`edit_account`,
+  `budget_account`) ; une poche ou un compte d'épargne n'en est pas.
+- Budget, courbe du mois : le trait du haut est le budget (somme des cibles), sur la même base
+  que la projection, au lieu d'un « Disponible » calculé d'après les revenus.
+- Budget, détail du mois en quatre parties : le réel, le budget, l'épargne (versé / visé par
+  catégorie, une seule fois), le plan (revenus attendus, non attribué).
+- Budget : un dépassement des catégories suivies à l'année remonte dans la carte d'action.
+
+### Retiré
+
+- Budget : la vue « 3 mois » (la tendance sur six mois montre les mois d'avant), le reste du
+  plan (`plan.rest`, `plan.per_day`), les phrases d'explication sous « Catégories » et « Flux ».
+
 ## [0.31.2] · 2026-12-15
 
 ### Corrigé

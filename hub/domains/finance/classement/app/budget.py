@@ -234,7 +234,6 @@ def budget(
             conn,
             months,
             lines,
-            used=used,
             budget=total_budget,
             provisions=provisions,
             today=today if clock.current else None,

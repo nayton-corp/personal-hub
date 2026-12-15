@@ -87,7 +87,7 @@ DESCRIPTIONS = {
     "set_account_goal": "Propose l'objectif d'un compte (current, safety, projects, long_term, "
     "retirement).",
     "edit_account": "Propose les réglages d'un compte : nom, objectif, disponibilité, "
-    "catégorie, masqué.",
+    "catégorie, masqué, compte de dépense.",
     "install_pack": "Propose d'installer un pack de règles (finance_rule_packs).",
     "save_debt": "Propose une dette ou sa mise à jour (nom, prêteur, départ, mensualité, taux).",
     "record_debt_balance": "Propose un solde constaté d'une dette à une date.",
