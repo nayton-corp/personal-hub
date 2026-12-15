@@ -179,6 +179,7 @@ export interface BudgetOut {
   missing_fx: MissingFxOut[];
   off_budget: OffBudgetOut[];
   plan: PlanOut;
+  spendable: SpendableOut | null;
   daily: number[];
   prev_daily: number[];
   year_spent: CategorySpentOut[];
@@ -1029,8 +1030,6 @@ export interface PlanOut {
   pending: MoneyOut;
   provisions: MoneyOut;
   unassigned: MoneyOut | null;
-  rest: MoneyOut | null;
-  per_day: MoneyOut | null;
   savings_lines: SavingsLineOut[];
 }
 
@@ -1263,6 +1262,17 @@ export interface SettingsSectionOut {
 export interface SpendRuleOut {
   rule_id: string;
   category_id: string;
+}
+
+export interface SpendableOut {
+  balance: MoneyOut;
+  pending: MoneyOut;
+  savings_left: MoneyOut;
+  rest: MoneyOut;
+  per_day: MoneyOut | null;
+  accounts: number;
+  as_of: string | null;
+  missing_fx: string[];
 }
 
 export interface StatementOut {

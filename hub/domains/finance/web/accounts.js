@@ -22,7 +22,7 @@ export const hiddenIds = () => new Set(((store.data(ACCOUNTS) || {}).items || []
 
 // état saisi : ce que le compte vaut aujourd'hui, modifié par les choix du panneau
 function initial(a) {
-  return { name: a.name, goal: a.goal, target: a.target ? String(Math.round(units(a.target))) : "", availability: a.availability_set ? a.availability : "auto", category: a.category || "auto", hidden: a.hidden, spend: a.spend_rule ? a.spend_rule.category_id : "" };
+  return { name: a.name, goal: a.goal, target: a.target ? String(Math.round(units(a.target))) : "", availability: a.availability_set ? a.availability : "auto", category: a.category || "auto", hidden: a.hidden, spending: a.budget_account, spend: a.spend_rule ? a.spend_rule.category_id : "" };
 }
 function changes(a, t) {
   const now = initial(a), out = {};
@@ -74,6 +74,7 @@ SHEETS.account = (id, sh) => {
       <p class="hint">« Selon chaque ligne » range les liquidités, les fonds et les cryptos du compte chacun à sa place. Une catégorie choisie s'applique à tout le compte.</p>
       <label class="field" for="acc-spend">Dépenses de ce compte<select id="acc-spend" class="select-full"><option value="" ${t.spend ? "" : "selected"}>Selon les règles habituelles</option>${spendOpts}</select></label>
       <p class="hint">Pour une poche dédiée (vacances, voiture) : toutes ses sorties vont dans cette catégorie, celles déjà importées comme les prochaines. Les virements vers tes autres comptes restent des virements, et une catégorie choisie à la main reste la sienne.</p>
+      ${a.kind === "cash" ? `<div class="setrow"><span id="acc-spending-lbl">Compte de dépense<small>Un compte d'où tu paies au quotidien : son solde fait ton reste à dépenser. Une poche ou un compte d'épargne n'en est pas, son argent est mis de côté.</small></span><button class="switch" type="button" role="switch" aria-checked="${t.spending}" aria-labelledby="acc-spending-lbl" data-a="acc-pick" data-v="spending|${!t.spending}"></button></div>` : ""}
       <div class="setrow"><span id="acc-hide-lbl">Masquer ce compte<small>Il disparaît du patrimoine et de l'accueil. Ses relevés continuent d'arriver et rien n'est effacé.</small></span><button class="switch" type="button" role="switch" aria-checked="${t.hidden}" aria-labelledby="acc-hide-lbl" data-a="acc-pick" data-v="hidden|${!t.hidden}"></button></div>
       ${parseAmount(t.target).error ? `<div class="err" role="alert">Montant visé : ${esc(parseAmount(t.target).error)}</div>` : ""}
       ${sh.err ? `<div class="err" role="alert">${esc(sh.err)}</div>` : ""}`,
@@ -131,7 +132,7 @@ export const actions = {
   "acc-pick": (v) => {
     if (!SH.tmp) return;
     const [k, val] = v.split("|");
-    SH.tmp[k] = k === "hidden" ? val === "true" : val;
+    SH.tmp[k] = k === "hidden" || k === "spending" ? val === "true" : val;
     renderSheet();
   },
   "acc-save": async () => {
@@ -144,6 +145,10 @@ export const actions = {
     if (!diff || !Object.keys(diff).length) return;
     if ("name" in diff) diff.name = diff.name.trim();
     if ("target" in diff) diff.target = Math.round(parseAmount(diff.target).value || 0); // 30'000 comme 30000
+    if ("spending" in diff) {
+      diff.budget_account = diff.spending;
+      delete diff.spending;
+    }
     const items = [];
     if ("spend" in diff) {
       // une seule règle « tout débit » par compte : l'ancienne s'éteint, la nouvelle la remplace

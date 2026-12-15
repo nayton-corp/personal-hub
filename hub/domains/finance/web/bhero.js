@@ -1,7 +1,8 @@
-// Budget, la tête de l'écran (refonte du budget, lot B) : le reste à dépenser du plan du mois et
-// ce qu'il laisse par jour, la courbe du dépensé cumulé face au mois d'avant, puis une seule carte
-// d'action. Les chiffres viennent du serveur (/finance/budget : plan, daily, prev_daily ;
-// /finance/budget/upcoming) : ici on met en mots et on dessine, on ne calcule pas le budget.
+// Budget, la tête de l'écran : le reste à dépenser RÉEL (soldes des comptes de dépense moins ce
+// qui doit encore en sortir) et ce qu'il laisse par jour, l'écart au budget (PRÉVU : cibles −
+// dépensé) nommé comme tel, la courbe du dépensé cumulé face au budget et au mois d'avant, puis
+// une seule carte d'action. Les chiffres viennent du serveur (/finance/budget : spendable,
+// rest_to_live, daily, prev_daily ; /finance/budget/upcoming) : ici on met en mots et on dessine.
 import { MOIS, base, monthName, units } from "../../format.js";
 import { esc, ibox, ic, m0, n0, pref, setPref } from "../../ui.js";
 import { store } from "../../store.js";
@@ -22,12 +23,16 @@ function missingFx(items) {
     pas comptée${n > 1 ? "s" : ""} ici tant que le cours manque.</span></div>`;
 }
 
-// ce qu'on peut dépenser sur la période : le dépensé, le reste du plan et les charges encore
-// attendues (revenus attendus − épargne visée − provisions), sinon la somme des cibles
-export function ceiling(b, m) {
-  const rest = b.plan && b.plan.rest ? u(b.plan.rest) : null;
-  const pending = b.plan && b.plan.pending ? u(b.plan.pending) : 0; // charges encore attendues : elles finiront dans la courbe
-  return rest != null ? { v: m.spent + rest + pending, label: b.plan.income ? "Disponible" : "Budget" } : m.T != null ? { v: m.T, label: "Budget" } : null;
+// le trait du haut de la courbe : le budget du mois (somme des cibles, hors suivies à l'année),
+// sur la même base que le dépensé et la projection
+export function ceiling(_b, m) {
+  return m.T != null ? { v: m.T, label: "Budget" } : null;
+}
+
+// l'écart au budget, en mots : « 230 sous le budget », « dépassé de 120 »
+export function gapText(m) {
+  if (m.rest == null) return "";
+  return m.rest >= 0 ? `${m0(m.rest)} ${base()} sous le budget` : `budget dépassé de ${m0(-m.rest)} ${base()}`;
 }
 
 // --- la courbe du mois -------------------------------------------------------------------------
@@ -75,37 +80,35 @@ export function prevMonth(month) {
 // --- la tête -----------------------------------------------------------------------------------
 
 export function hero(b, m) {
-  const plan = b.plan || {};
-  const rest = plan.rest ? u(plan.rest) : null;
-  const q = P.period !== "m";
+  const real = b.spendable;
   const when = !m.current ? "clos" : m.daysLeft < 1 ? "Dernier jour" : `${m.daysLeft} jour${m.daysLeft > 1 ? "s" : ""} restant${m.daysLeft > 1 ? "s" : ""}`;
-  if (rest == null) {
+  // un mois clos n'a pas de solde « à dépenser » : il se juge sur son budget
+  if (!real) {
+    const head = m.rest == null ? "Dépensé" : m.rest >= 0 ? "Sous le budget" : "Budget dépassé";
+    const v = m.rest == null ? m.spent : Math.abs(m.rest);
     return `<section class="card bflat bhero" aria-labelledby="t-bud">
-      <div class="hero-label"><span id="t-bud">${q ? "Dépensé sur 3 mois" : "Dépensé ce mois"}</span><span>${when}</span></div>
-      <div class="hero-amount num"><span class="money">${n0(m.spent)}</span><small>${base()}</small></div>
-      ${q ? "" : curve(b, m)}${missingFx(m.missingFx)}
-      <p class="hint">Sans revenus connus ni cible, il n'y a pas encore de reste à dépenser.</p>
-      <button class="primary plan-cta" type="button" data-a="plan" aria-haspopup="dialog">${ic("wallet")}Créer mon budget</button>
+      <div class="hero-label"><span id="t-bud">${head}</span><span>${when}</span></div>
+      <div class="hero-amount num${m.rest != null && m.rest < 0 ? " neg" : ""}"><span class="money">${n0(v)}</span><small>${base()}</small></div>
+      <span class="bh-line">${m.rest == null ? "pas de cible ce mois" : `${m0(m.spent)} dépensés sur ${m0(m.T)} de budget`}</span>
+      ${curve(b, m)}${missingFx(m.missingFx)}
     </section>`;
   }
-  let line;
-  if (!m.current) {
-    line = rest >= 0 ? `<span class="bh-ok">${ic("check")}Clos avec ${m0(rest)} ${base()} d'avance</span>`
-      : `<span class="bh-bad">${ic("alert")}Clos avec ${m0(-rest)} ${base()} de dépassement</span>`;
-  } else if (rest < 0) line = `<span class="bh-bad">${ic("alert")}Dépassé de ${m0(-rest)} ${base()}</span>`;
-  else if (q) line = "sur les trois mois";
-  else {
-    const per = plan.per_day ? u(plan.per_day) : rest;
-    const pace = m.T == null ? "" : m.state.short === "Au-dessus du rythme" ? " · au-dessus du rythme" : " · dans le rythme";
-    line = `soit <b class="num">${m0(per)} ${base()} par jour</b>${pace}`;
-  }
+  const rest = u(real.rest);
+  const per = real.per_day ? u(real.per_day) : null;
+  const gap = gapText(m);
+  const line = rest < 0 ? `<span class="bh-bad">${ic("alert")}Il manquera ${m0(-rest)} ${base()} d'ici la fin du mois</span>${gap ? ` · ${gap}` : ""}`
+    : `${per != null ? `soit <b class="num">${m0(per)} ${base()} par jour</b>` : ""}${gap ? `${per != null ? " · " : ""}${m.rest != null && m.rest < 0 ? `<span class="bh-bad">${gap}</span>` : gap}` : ""}`;
+  const today = iso();
+  const stale = real.as_of && real.as_of < today ? `<p class="hint">Soldes au ${dayMonth(real.as_of)} : la dernière donnée de tes comptes de dépense.</p>` : "";
+  const fx = real.missing_fx && real.missing_fx.length ? `<div class="status warn">${ic("alert")}<span>Compte en ${esc(real.missing_fx.join(", "))} sans cours du jour : pas compté.</span></div>` : "";
+  const none = !real.accounts ? '<p class="hint">Aucun compte de dépense : choisis-les dans les réglages de tes comptes.</p>' : "";
   return `<section class="card bflat bhero" aria-labelledby="t-bud">
     <button class="bh-btn" type="button" data-a="bhead" aria-haspopup="dialog">
-      <span class="hero-label"><span id="t-bud">${q ? `${LABEL} sur 3 mois` : LABEL}</span><span class="bh-more">${when} · Détail${ic("chev")}</span></span>
+      <span class="hero-label"><span id="t-bud">${LABEL}</span><span class="bh-more">${when} · Détail${ic("chev")}</span></span>
       <span class="hero-amount num${rest < 0 ? " neg" : ""}"><span class="money">${rest < 0 ? "−" : ""}${n0(Math.abs(rest))}</span><small>${base()}</small></span>
       <span class="bh-line">${line}</span>
     </button>
-    ${q ? "" : curve(b, m)}${missingFx(m.missingFx)}
+    ${stale}${none}${fx}${curve(b, m)}${missingFx(m.missingFx)}
   </section>`;
 }
 
@@ -138,6 +141,16 @@ export function action(b, m, up) {
     return card(`late:${late.category || late.name}`, "clock", "var(--warn)", `${esc(late.name)} pas encore vu`,
       `Attendu vers le ${dayMonth(late.on)}. Vérifie qu'il n'a pas changé de compte ou de montant.`,
       late.category ? `<button class="secondary" type="button" data-a="cat" data-v="${esc(late.category)}">Voir</button>` : "");
+  }
+  // les catégories suivies à l'année ne comptent pas dans le budget du mois : leur dépassement
+  // depuis janvier remonte ici, pour ne pas rester caché dans sa ligne
+  const yo = m.lines.filter((l) => l.yearly && l.yearly.target && l.state === "over");
+  if (yo.length && !hidden("yearly")) {
+    const tot = yo.reduce((t, l) => t + u(l.yearly.spent) - u(l.yearly.target), 0);
+    const names = yo.map((l) => esc(l.name)).join(", ");
+    return card("yearly", "alert", "var(--neg)", `Par an : ${m0(tot)} ${base()} au-dessus depuis janvier`,
+      `${names} ${yo.length > 1 ? "dépassent leur" : "dépasse sa"} cible annuelle. Ce n'est pas compté dans le budget du mois.`,
+      `<button class="secondary" type="button" data-a="cat" data-v="${esc(yo[0].category)}">Voir</button>`);
   }
   const gap = b.plan && b.plan.unassigned ? u(b.plan.unassigned) : 0;
   if (gap < -0.5 && !hidden("plan")) {

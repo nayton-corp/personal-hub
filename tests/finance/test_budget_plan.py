@@ -35,16 +35,19 @@ def budget(c: TestClient, hub: HubContext, month: str = "2026-10") -> dict[str, 
     return r.json()
 
 
-def test_plan_numbers_follow_h1_and_fall_back_to_targets() -> None:
-    # revenus 5 000, épargne 600, cibles 1 750, dépensé 1 930
-    assert plan.plan_numbers(500_000, 60_000, 175_000, 193_000, None) == (265_000, 247_000)
-    # sans revenus attendus : le reste d'avant (cibles − dépensé), pas de non attribué
-    assert plan.plan_numbers(None, 60_000, 175_000, 193_000, -18_000) == (None, -18_000)
-    # ce qui est déjà promis (charges attendues, provisions) sort aussi du reste
-    assert plan.plan_numbers(500_000, 60_000, 175_000, 0, None, reserved=150_000)[1] == 290_000
-    assert plan.per_day(247_000, 4, True) == 49_400  # 5 jours, aujourd'hui compris
-    assert plan.per_day(-1, 4, True) is None
-    assert plan.per_day(247_000, 4, False) is None
+def test_unassigned_and_the_real_rest_to_spend() -> None:
+    from hub.domains.finance.classement.app import spendable
+
+    # non attribué : revenus 5 000, épargne 600, cibles 1 750 ; rien sans revenus attendus
+    assert plan.unassigned(500_000, 60_000, 175_000) == 265_000
+    assert plan.unassigned(None, 60_000, 175_000) is None
+    # l'épargne visée pas encore versée, par catégorie, sans négatif
+    assert spendable.savings_left({"3a": 60_000, "poche": 20_000}, {"3a": 50_000}) == 30_000
+    assert spendable.savings_left({"3a": 60_000}, {"3a": 90_000}) == 0
+    # reste réel : solde − charges encore dues − épargne à verser
+    assert spendable.rest(240_000, 150_000, 30_000) == 60_000
+    assert spendable.per_day(60_000, 4) == 12_000  # 5 jours, aujourd'hui compris
+    assert spendable.per_day(-1, 4) is None
 
 
 def test_a_refund_lowers_its_category_but_never_below_zero() -> None:
@@ -86,8 +89,12 @@ def test_the_plan_of_the_month_from_the_average_income(
     assert minor(p["targets"]) == 175_000
     assert minor(p["unassigned"]) == SALARY - 175_000
     assert minor(b["budgeted_expenses"]) == SPENT_OCT
-    assert minor(p["rest"]) == SALARY - SPENT_OCT
-    assert minor(p["per_day"]) == (SALARY - SPENT_OCT) // (b["days_left"] + 1)
+    # le reste à dépenser est réel : le solde des comptes de dépense, moins ce qui doit sortir
+    r = b["spendable"]
+    assert r["accounts"] >= 1
+    rest = minor(r["balance"]) - minor(r["pending"]) - minor(r["savings_left"])
+    assert minor(r["rest"]) == rest
+    assert minor(r["per_day"]) == rest // (b["days_left"] + 1)
     # la courbe : un point par jour jusqu'à aujourd'hui, le dernier vaut le dépensé
     assert len(b["daily"]) == 27
     assert b["daily"][-1] == SPENT_OCT
@@ -107,7 +114,7 @@ def test_expected_income_and_savings_target_set_by_proposals(
     assert (minor(p["income"]), p["income_source"]) == (480_000, "set")
     assert minor(p["savings"]) == 60_000
     assert minor(p["unassigned"]) == 480_000 - 60_000 - 175_000
-    assert minor(p["rest"]) == 480_000 - 60_000 - SPENT_OCT
+    assert minor(budget(client, ctx)["spendable"]["savings_left"]) == 0  # déjà versée ce mois
     line = p["savings_lines"][0]
     assert (line["category"], minor(line["target"]), minor(line["done"])) == (
         "epargne-3a",
@@ -130,10 +137,10 @@ def test_aggregates_scope_has_no_curve_nor_savings_detail(
     b = r.json()
     assert (b["daily"], b["prev_daily"], b["plan"]["savings_lines"]) == ([], [], [])
     assert b["year_spent"] == []
-    assert b["plan"]["rest"] is not None
+    assert b["spendable"] is not None  # des soldes, pas une transaction
 
 
-def test_charges_still_expected_are_taken_out_of_the_rest(
+def test_charges_still_expected_are_taken_out_of_the_real_rest(
     year: FinanceDomain,  # noqa: F811
 ) -> None:
     from hub.domains.finance.classement.app import budget as budget_app
@@ -148,11 +155,14 @@ def test_charges_still_expected_are_taken_out_of_the_rest(
     p = b["plan"]
     pending = minor(p["pending"])
     assert pending >= 150_000  # le loyer au moins
-    assert minor(p["rest"]) == minor(p["income"]) - minor(b["budgeted_expenses"]) - pending
-    # un mois clos n'attend plus rien
+    r = b["spendable"]
+    assert minor(r["pending"]) == pending
+    assert minor(r["rest"]) == minor(r["balance"]) - pending - minor(r["savings_left"])
+    # un mois clos n'attend plus rien, et n'a pas de reste à dépenser
     with year.engine().connect() as conn:
         oct_ = budget_app.budget(conn, "2026-09", "m", date(2026, 10, 27), aggregates_only=False)
     assert minor(oct_["plan"]["pending"]) == 0
+    assert oct_["spendable"] is None
 
 
 def test_twelve_months_of_spending_per_category_for_yearly_targets(
@@ -220,3 +230,29 @@ def test_refunds_are_taken_off_the_spending_they_pay_back() -> None:
     assert Totals.of(more).income == 30_000
     # sans catégorie cible, rien ne bouge
     assert refunds_moved(lines, None, groups) == lines
+
+
+def test_only_spending_accounts_make_the_real_rest(
+    client: TestClient,  # noqa: F811
+    ctx: HubContext,  # noqa: F811
+    year: FinanceDomain,  # noqa: F811
+) -> None:
+    from hub.domains.finance.classement.app import spendable
+    from hub.domains.finance.registre.app import catalog, opening
+    from hub.platform.db import begin_immediate
+
+    before = budget(client, ctx)["spendable"]
+    # une poche d'épargne avec de l'argent dedans, hors comptes de dépense : rien ne change
+    with begin_immediate(year.engine()) as conn:
+        pocket = catalog.add_account(
+            conn, institution="Banque", name="Poche", external_ref="poche:1", liquid=True
+        )
+        opening.open_account(conn, pocket.id, "2025-11-30", 50_000, "CHF")
+    assert budget(client, ctx)["spendable"]["balance"] == before["balance"]
+    with year.engine().connect() as conn:
+        assert pocket.id not in spendable.spending_accounts(conn)
+    # marquée compte de dépense (edit_account, Face ID) : son solde compte
+    accept(ctx, create(ctx, "edit_account", {"account_id": pocket.id, "budget_account": True}))
+    after = budget(client, ctx)["spendable"]
+    assert minor(after["balance"]) == minor(before["balance"]) + 50_000
+    assert after["accounts"] == before["accounts"] + 1

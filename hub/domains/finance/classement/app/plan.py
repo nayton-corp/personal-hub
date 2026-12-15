@@ -1,16 +1,13 @@
-"""Plan du mois (refonte du budget, lot A) : revenus attendus, épargne visée, non attribué, reste
-du mois et par jour, et les dépenses cumulées jour par jour pour la courbe de l'écran.
+"""Plan du mois (refonte du budget, lot A) : revenus attendus, épargne visée, non attribué, et les
+dépenses cumulées jour par jour pour la courbe de l'écran.
 
 - Revenus attendus : le montant saisi en vigueur au début du mois (`plan_income`), sinon la
   moyenne des revenus des trois mois complets d'avant (les mois sans revenu n'y entrent pas).
 - Épargne visée : la somme des cibles posées sur les catégories d'épargne.
 - Non attribué : revenus attendus − épargne visée − cibles des dépenses (une cible annuelle
   pour son douzième). Négatif : le plan dépasse les revenus.
-- Reste du mois (H1) : revenus attendus − épargne visée − dépensé − ce qui est encore attendu
-  (charges fixes du mois pas encore passées, upcoming.py) − le douzième des
-  cibles annuelles (les catégories suivies à l'année ont leur enveloppe : leur dépense n'entre
-  pas dans le dépensé) ; sans revenus attendus, cibles − dépensé (le reste à vivre d'avant).
-- Par jour : le reste ÷ les jours restants, aujourd'hui compris ; rien si le reste est négatif.
+- Le reste à dépenser n'est plus ici : il est réel (spendable.py), d'après les soldes des comptes
+  de dépense. Le plan sert à régler (non attribué) et à suivre l'épargne visée.
 Montants en centimes de la devise de base ; le front affiche, il ne calcule pas.
 """
 
@@ -20,7 +17,7 @@ from datetime import date, timedelta
 
 from sqlalchemy import Connection, text
 
-from hub.domains.finance.classement.app import upcoming
+from hub.domains.finance.classement.app import spendable, upcoming
 from hub.domains.finance.classement.app.insights import (
     REFUNDS,
     Target,
@@ -82,26 +79,9 @@ def savings_targets(conn: Connection, month: str, groups: dict[str, str]) -> dic
     return {c: t for c, t in targets(conn, month).items() if groups.get(c) == "savings"}
 
 
-def plan_numbers(
-    income: int | None,
-    savings: int,
-    targeted: int,
-    used: int,
-    fallback_rest: int | None,
-    reserved: int = 0,
-) -> tuple[int | None, int | None]:
-    """(non attribué, reste du mois) ; `reserved` : ce qui est déjà promis (charges attendues,
-    provisions annuelles) ; `fallback_rest` sert sans revenus attendus."""
-    if income is None:
-        return None, fallback_rest
-    return income - savings - targeted, income - savings - used - reserved
-
-
-def per_day(rest: int | None, days_left: int, current: bool) -> int | None:
-    """Le reste ÷ les jours restants, aujourd'hui compris (`days_left` les compte après)."""
-    if rest is None or rest < 0 or not current:
-        return None
-    return rest // (days_left + 1)
+def unassigned(income: int | None, savings: int, targeted: int) -> int | None:
+    """Non attribué : revenus attendus − épargne visée − cibles ; None sans revenus attendus."""
+    return None if income is None else income - savings - targeted
 
 
 # dépenses par jour et par catégorie, dans le périmètre du budget (totals._SCOPE)
@@ -170,15 +150,14 @@ def month_plan(
     months: list[str],
     lines: list[Line],
     *,
-    used: int,
     budget: int | None,
     provisions: int,
     today: date | None,
     days_left: int,
     aggregates_only: bool,
 ) -> dict[str, object]:
-    """Le plan de la période (`plan`), et pour un mois seul sa courbe (`daily`, `prev_daily`) :
-    `used` est le dépensé hors catégories annuelles, `budget` la somme des cibles du mois,
+    """Le plan de la période (`plan`), le reste à dépenser réel du mois en cours (`spendable`), et
+    pour un mois seul sa courbe (`daily`, `prev_daily`) : `budget` la somme des cibles du mois,
     `provisions` le douzième des cibles annuelles, `today` le jour d'aujourd'hui si la période
     est en cours. La portée `aggregates` n'a ni courbe ni détail par catégorie d'épargne : un
     point ou une ligne pourrait révéler une transaction."""
@@ -192,16 +171,11 @@ def month_plan(
     put = {x.category: -x.minor for x in lines if x.group == "savings"}
     savings = sum(t.monthly for t in saving.values()) * n
     targeted = (budget or 0) + provisions
-    fallback = budget - used if budget is not None else None
-    current = today is not None
     # le mois en cours : ce qui est encore attendu ; un mois clos n'attend plus rien
     pending = (
         sum(d.amount for d in upcoming.month_dues(conn, month, today) if d.status != "paid")
         if today is not None and n == 1
         else 0
-    )
-    unassigned, rest = plan_numbers(
-        expected, savings, targeted, used, fallback, reserved=pending + provisions
     )
     plan: dict[str, object] = {
         "income": _money(expected),
@@ -210,9 +184,7 @@ def month_plan(
         "targets": in_base(targeted),
         "pending": in_base(pending),
         "provisions": in_base(provisions),
-        "unassigned": _money(unassigned),
-        "rest": _money(rest),
-        "per_day": _money(per_day(rest, days_left, current and n == 1)),
+        "unassigned": _money(unassigned(expected, savings, targeted)),
         "savings_lines": []
         if aggregates_only
         else [
@@ -226,8 +198,21 @@ def month_plan(
         ],
     }
     curve = n == 1 and not aggregates_only
+    real = (
+        spendable.spendable(
+            conn,
+            today,
+            pending=pending,
+            targets={c: t.monthly for c, t in saving.items()},
+            put=put,
+            days_left=days_left,
+        )
+        if today is not None and n == 1
+        else None
+    )
     return {
         "plan": plan,
+        "spendable": real,
         "daily": daily(conn, month, skip, today) if curve else [],
         "prev_daily": daily(conn, shift_month(month, -1), skip, None) if curve else [],
     }

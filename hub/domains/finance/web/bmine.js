@@ -121,8 +121,7 @@ export function mine(b, m, up, flow) {
     + (monthly.length ? grp("Chaque mois", `${n0(ms)} / ${n0(mt)}`) + monthly.map((c) => monthRow(c, m.current ? m.expected : null)).join("") : "")
     + (yearly.length ? grp("Par an", `${n0(ys)} / ${n0(yt)}`) + yearly.map(yearRow).join("") : "")
     + (loose.length + off.length + (uncl ? 1 : 0) ? grp("Sans cible", `${n0(ls)} dépensés`) + looseRows : "");
-  const lead = '<p class="hint bview-h">Ton plan : chaque catégorie rangée selon la façon de la suivre (charge fixe du mois, par mois, par an, sans cible). Le flux montre les mêmes montants rangés par nature.</p>';
-  return `<section class="card bflat" id="budCats" aria-labelledby="t-mine">${head}${body ? lead : ""}${body || '<div class="empty">Aucune catégorie suivie pour l\'instant.</div>'}
+  return `<section class="card bflat" id="budCats" aria-labelledby="t-mine">${head}${body || '<div class="empty">Aucune catégorie suivie pour l\'instant.</div>'}
     <p class="hint bfoot-h">Les autres catégories, sans cible ni dépense ce mois, sont dans <button class="linkish" type="button" data-a="plan">Régler</button>.</p></section>`;
 }
 

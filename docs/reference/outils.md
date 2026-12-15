@@ -35,7 +35,7 @@ Les outils que chaque domaine donne à l'assistant (`hub_capabilities`, puis `hu
 | `finance_list_categories` | `finance:aggregates` | — | Catégories valides (identifiant, nom, groupe), à utiliser dans les autres outils. |
 | `finance_settings` | `finance:aggregates` | — | Le mois budgétaire : jour où il commence, mois en cours et ses dates, règles datées. |
 | `finance_month_summary` | `finance:aggregates` | `month`? | Totaux d'un mois : revenus, dépenses, épargne, et montant par catégorie (en positif). Répond à « combien en restaurants ce mois ? ». |
-| `finance_budget_status` | `finance:aggregates` | `month`? | Budget d'un mois : dépensé contre cible par catégorie, projection à fin de mois, dépassements, reste à vivre. |
+| `finance_budget_status` | `finance:aggregates` | `month`? | Budget d'un mois : cibles, projection, écart au budget, reste à dépenser réel. |
 | `finance_budget_months` | `finance:aggregates` | `month`?, `months`? | Revenus, dépenses fixes et variables, épargne, placements et taux d'épargne, mois par mois jusqu'au mois demandé. |
 | `finance_budget_upcoming` | `finance:aggregates` | `month`? | « À venir » du mois : charges fixes (une par catégorie), payées ou attendues, avec leur date, ce qui reste à payer et les charges pas vues à leur date habituelle. |
 | `finance_flows` | `finance:aggregates` | `month`?, `period`? | Les flux d'un mois : revenus par source, puis fixe, variable, épargne par catégorie, et le reste sur compte ; `period: q` pour le trimestre. |
@@ -72,7 +72,7 @@ Les outils que chaque domaine donne à l'assistant (`hub_capabilities`, puis `hu
 | `finance_propose_create_category` | `finance:propose` | `id`?, `name`, `grp`, `mode`?, `icon`?, `reason`? | Propose une nouvelle catégorie (nom, groupe ; identifiant, mode et icône facultatifs). |
 | `finance_propose_decide_break` | `finance:propose` | `break_id`, `decision`, `cost_minor`?, `note`?, `reason`? | Propose de régler une rupture du rapprochement (finance_breaks) : coût saisi (`cost`, avec cost_minor), garder tel quel (`accept`), parti hors de mes comptes (`gone`). |
 | `finance_propose_disable_rule` | `finance:propose` | `rule_id`, `reason`? | Propose de désactiver une règle de catégorisation. |
-| `finance_propose_edit_account` | `finance:propose` | `account_id`, `name`?, `goal`?, `availability`?, `category`?, `hidden`?, `target`?, `reason`? | Propose les réglages d'un compte : nom, objectif, disponibilité, catégorie, masqué. |
+| `finance_propose_edit_account` | `finance:propose` | `account_id`, `name`?, `goal`?, `availability`?, `category`?, `hidden`?, `budget_account`?, `target`?, `reason`? | Propose les réglages d'un compte : nom, objectif, disponibilité, catégorie, masqué, compte de dépense. |
 | `finance_propose_edit_category` | `finance:propose` | `category_id`, `name`?, `icon`?, `grp`?, `mode`?, `reason`? | Propose de renommer une catégorie, de changer son icône, son groupe ou son mode budgétaire (target : avec cible ; tracked : suivie sans cible ; off_budget : hors budget). |
 | `finance_propose_install_pack` | `finance:propose` | `name`, `reason`? | Propose d'installer un pack de règles (finance_rule_packs). |
 | `finance_propose_link_crypto_moves` | `finance:propose` | `entry_id`, `peer_id`, `kind`, `reason`? | Propose de relier deux mouvements crypto : virement entre mes comptes, ou mise et sortie de staking. |

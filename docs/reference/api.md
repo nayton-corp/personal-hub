@@ -90,7 +90,7 @@ Toutes les routes, cœur puis domaines installés. La portée exigée et les err
 | `GET` | `/api/finance/accounts` | Comptes, IBAN masqué, solde calculé, dernier CLBD et écart. |
 | `GET` | `/api/finance/accounts/pending` | Comptes vus dans des relevés en attente (Enable Banking, CSV Revolut) mais pas encore créés : clé, devise, nombre d'écritures et période. Aucun montant. |
 | `GET` | `/api/finance/breaks` | Rapprochement d'aujourd'hui : les ruptures ouvertes (compte, actif, parts, valeur, cause, gestes), leur total et la part des placements expliquée et cotée. Une rupture se règle par la proposition `decide_break` (Double Sas). |
-| `GET` | `/api/finance/budget` | Réel et cible par catégorie de dépense, dépassements, reste à vivre, jours restants. `period=q` : les trois mois complets avant `month`. |
+| `GET` | `/api/finance/budget` | Réel et cible par catégorie de dépense, dépassements, écart au budget, reste à dépenser réel du mois en cours, jours restants. `period=q` : les trois mois complets avant `month`. |
 | `GET` | `/api/finance/budget/months` | Les totaux du budget mois par mois, jusqu'à `month` compris. |
 | `GET` | `/api/finance/budget/totals` | Revenus, dépenses (fixes, variables), épargne, placements et taux d'épargne. |
 | `GET` | `/api/finance/budget/upcoming` | « À venir » du mois : charges fixes (une par catégorie), payées ou attendues (lot C). |

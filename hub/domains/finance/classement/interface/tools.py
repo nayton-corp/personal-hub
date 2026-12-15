@@ -125,8 +125,9 @@ class ClassementTools(ToolBox):
                     "month": month,
                     "budget": amount(b["budget"]) if b["budget"] else None,
                     "expenses": amount(b["expenses"]),
-                    "rest_to_live": amount(b["rest_to_live"]) if b["rest_to_live"] else None,
-                    "plan": text_out(b["plan"]),  # revenus attendus, épargne visée, reste (H1)
+                    "budget_gap": amount(b["rest_to_live"]) if b["rest_to_live"] else None,
+                    "plan": text_out(b["plan"]),  # revenus attendus, épargne visée, non attribué
+                    "spendable": text_out(b["spendable"]),  # réel ; None hors mois en cours
                     "days_left": b["days_left"],
                     "over": [x["name"] for x in lines if x["over"]],
                     "lines": lines,
@@ -285,8 +286,7 @@ class ClassementTools(ToolBox):
             ),
             tool(
                 "finance_budget_status",
-                "Budget d'un mois : dépensé contre cible par catégorie, projection à fin de "
-                "mois, dépassements, reste à vivre.",
+                "Budget d'un mois : cibles, projection, écart au budget, reste à dépenser réel.",
                 _obj({"month": MONTH_PROP}),
                 AGGREGATES,
                 MonthArgs,

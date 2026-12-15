@@ -92,9 +92,21 @@ class PlanOut(Out):
     pending: MoneyOut  # charges fixes du mois encore attendues
     provisions: MoneyOut  # douzième des cibles annuelles, mis de côté
     unassigned: MoneyOut | None  # revenus − épargne − cibles ; négatif : le plan dépasse
-    rest: MoneyOut | None  # revenus − épargne − dépensé − attendu − provisions (H1)
-    per_day: MoneyOut | None  # reste ÷ jours restants, aujourd'hui compris
     savings_lines: list[SavingsLineOut]
+
+
+class SpendableOut(Out):
+    """Le reste à dépenser réel du mois en cours (spendable.py) : soldes des comptes de dépense
+    moins ce qui doit encore en sortir."""
+
+    balance: MoneyOut  # solde des comptes de dépense, en devise de base
+    pending: MoneyOut  # charges fixes du mois encore attendues
+    savings_left: MoneyOut  # épargne visée pas encore versée
+    rest: MoneyOut  # solde − attendu − épargne à verser
+    per_day: MoneyOut | None  # reste ÷ jours restants, aujourd'hui compris ; rien si négatif
+    accounts: int  # nombre de comptes de dépense
+    as_of: str | None  # la plus ancienne des dernières données de ces comptes
+    missing_fx: list[str]  # devises laissées de côté faute de cours
 
 
 class CategorySpentOut(Out):
@@ -125,6 +137,7 @@ class BudgetOut(Out):
     missing_fx: list[MissingFxOut]
     off_budget: list[OffBudgetOut]  # catégories hors budget, en net
     plan: PlanOut
+    spendable: SpendableOut | None  # le reste à dépenser réel, mois en cours seulement
     daily: list[int]  # dépensé cumulé à la fin de chaque jour, en unités mineures
     prev_daily: list[int]  # la même courbe pour le mois d'avant, entier
     year_spent: list[CategorySpentOut]  # dépensé sur 12 mois par catégorie (mois, app seule)

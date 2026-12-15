@@ -1,18 +1,17 @@
-// Budget, les panneaux du plan (refonte du budget, lots A, B et D) : le mois en détail (revenus
-// attendus, épargne visée, cibles, non attribué), les revenus attendus à saisir, et « Reprendre »
+// Budget, les panneaux du plan (refonte du budget, lots A, B et D) : le mois en détail (le réel :
+// soldes et ce qui doit sortir ; le budget : cibles, dépensé, écart ; l'épargne ; le plan), les revenus attendus à saisir, et « Reprendre »
 // un dépassement sur une catégorie qui a de la marge, pour ce mois seulement (move_budget). Tout
 // passe par une proposition validée avec Face ID.
-import { base, monthName, parseAmount, toMinor, units } from "../../format.js";
-import { SH, SHEETS, amount, closeSheet, esc, failure, ibox, ic, m0, openSheet, pf, renderSheet, skel, toast } from "../../ui.js";
+import { MOIS, base, monthName, parseAmount, toMinor, units } from "../../format.js";
+import { SH, SHEETS, amount, closeSheet, esc, failure, ibox, ic, m0, openSheet, renderSheet, skel, toast } from "../../ui.js";
 import { catMark } from "./meta.js";
 import { outcome, proposeAndApprove } from "./proposals.js";
-import { prevMonth } from "./bhero.js";
+import { LABEL, prevMonth } from "./bhero.js";
 import { store } from "../../store.js";
 
 const P = store.params;
 const u = (m) => (m ? units(m) : 0);
 const cur = () => store.data(`/finance/budget?month=${P.month}&period=${P.period}`);
-const flows = () => store.data(`/finance/flows?month=${P.month}&period=${P.period}`);
 const kv = (icon, color, k, v, s = "") => `<div class="kv">${ibox(ic(icon), color, "sm")}<span>${k}${s ? `<span class="s">${s}</span>` : ""}</span><b class="num">${v}</b></div>`;
 const signedAmount = (v) => `${v < 0 ? "−" : ""}${amount(Math.abs(v))}`;
 
@@ -21,36 +20,41 @@ const signedAmount = (v) => `${v < 0 ? "−" : ""}${amount(Math.abs(v))}`;
 SHEETS.bhead = () => {
   const b = cur();
   if (!b) return { title: "Le mois en détail", body: skel("block") };
-  const p = b.plan, f = flows();
+  const p = b.plan, r = b.spendable;
   const spent = u(b.budgeted_expenses), proj = b.projection ? u(b.projection) : null;
+  const T = b.budget ? u(b.budget) : null, gap = b.rest_to_live ? u(b.rest_to_live) : null;
   const d = b.daily || [], pd = b.prev_daily || [], i = d.length - 1;
   const cmp = i >= 0 && pd.length > i ? (d[i] - pd[i]) / 100 : null;
   const src = p.income_source === "set" ? "saisis par toi" : p.income_source === "average" ? "moyenne des trois mois d'avant" : "aucun revenu connu";
   const unassigned = p.unassigned ? u(p.unassigned) : null;
-  const saved = f ? u(f.groups.find((x) => x.group === "savings")?.total) : null;
+  const yo = b.lines.filter((l) => l.yearly && l.yearly.target && l.over);
+  const yover = yo.reduce((t, l) => t + u(l.yearly.spent) - u(l.yearly.target), 0);
+  // l'épargne : une ligne par catégorie, versé / visé
   const lines = p.savings_lines.map((s) => `<button class="kv kv-go" type="button" data-a="cat" data-v="${esc(s.category)}">${ibox(ic("piggy"), "var(--s2)", "sm")}
     <span>${esc(s.name)}<span class="s">${u(s.done) >= u(s.target) ? "versé" : "à verser"}</span></span><b class="num">${m0(u(s.done))} / ${m0(u(s.target))}</b></button>`).join("");
+  const asOf = r && r.as_of ? `au ${Number(r.as_of.slice(8, 10))} ${MOIS[Number(r.as_of.slice(5, 7)) - 1]}` : "";
+  const real = r ? `<h3>Le réel</h3>
+      ${kv("wallet", "var(--s2)", "Sur tes comptes de dépense", signedAmount(u(r.balance)), `${r.accounts} compte${r.accounts > 1 ? "s" : ""}${asOf ? `, soldes ${asOf}` : ""}`)}
+      ${u(r.pending) ? kv("calendar", "var(--s4)", "Charges encore dues", `−${amount(u(r.pending))}`, "charges fixes pas encore passées ce mois") : ""}
+      ${u(r.savings_left) ? kv("piggy", "var(--s2)", "Épargne encore à verser", `−${amount(u(r.savings_left))}`, "épargne visée pas encore versée ce mois") : ""}
+      ${kv("check", "var(--accent)", LABEL, signedAmount(u(r.rest)), "ce qui reste vraiment, une fois payé ce qui doit sortir")}` : "";
   return {
     title: `${esc(monthName(b.month).replace(/^./, (c) => c.toUpperCase()))} en détail`,
-    body: `<h3>Le plan</h3>
-      ${kv("arrowin", "var(--s2)", "Revenus attendus", p.income ? amount(u(p.income)) : "—", src)}
-      ${kv("piggy", "var(--s2)", "Épargne visée", amount(u(p.savings)))}
-      ${kv("wallet", "var(--s1)", "Cibles des dépenses", amount(u(p.targets)), "fixes et variables, provisions de l'année comprises")}
-      ${unassigned != null ? kv("sliders", unassigned < 0 ? "var(--neg)" : "var(--s4)", "Non attribué", signedAmount(unassigned),
-        unassigned < 0 ? "le plan dépasse les revenus" : "ni ciblé ni épargné") : ""}
-      <h3>Le mois</h3>
-      ${kv("cart", "var(--s3)", "Dépensé", amount(spent), "hors provisions de l'année et hors budget")}
-      ${u(p.pending) ? kv("calendar", "var(--s4)", "Encore attendu", amount(u(p.pending)), "charges fixes pas encore passées") : ""}
-      ${u(p.provisions) && p.income ? kv("plane", "var(--s7)", "Provisions de l'année", amount(u(p.provisions)), "la part du mois, mise de côté") : ""}
-      ${p.rest ? kv("check", "var(--accent)", "Reste à dépenser", signedAmount(u(p.rest)), p.income ? "revenus − épargne − dépensé − attendu − provisions" : "cibles − dépensé") : ""}
-      ${proj != null && b.current ? kv("trend", "var(--s4)", "Projection fin du mois", amount(proj)) : ""}
+    body: `${real}
+      <h3>Le budget</h3>
+      ${T != null ? kv("wallet", "var(--s1)", "Budget du mois", amount(T), "somme des cibles, hors catégories suivies à l'année") : ""}
+      ${kv("cart", "var(--s3)", "Dépensé", amount(spent), "hors catégories suivies à l'année et hors budget")}
+      ${gap != null ? kv("sliders", gap < 0 ? "var(--neg)" : "var(--accent)", gap < 0 ? "Budget dépassé" : "Sous le budget", amount(Math.abs(gap))) : ""}
+      ${proj != null && b.current ? kv("trend", "var(--s4)", "Projection fin du mois", amount(proj), "à ce rythme, d'après tes cibles") : ""}
       ${cmp != null ? kv("calendar", "var(--s6)", `Au même jour en ${esc(monthName(prevMonth(b.month)).split(" ")[0])}`,
         `${cmp > 0 ? "+" : "−"}${m0(Math.abs(cmp))} ${base()}`, cmp > 0 ? "tu dépenses plus vite" : "tu dépenses moins vite") : ""}
-      ${saved != null && f && u(f.income) ? kv("piggy", "var(--s2)", "Épargné", amount(saved), `${pf(saved / u(f.income), 0)} % des revenus reçus`) : ""}
-      <h3>Épargne visée</h3>${lines || '<p class="hint">Aucune pour l\'instant : fixe ce que tu veux mettre de côté chaque mois sur tes catégories d\'épargne.</p>'}
+      ${yo.length ? kv("alert", "var(--neg)", "Par an, au-dessus depuis janvier", amount(yover), yo.map((l) => esc(l.name)).join(", ")) : ""}
+      <h3>L'épargne</h3>${lines || '<p class="hint">Aucune épargne visée : fixe ce que tu veux mettre de côté chaque mois sur tes catégories d\'épargne.</p>'}
       <button class="link-row" type="button" data-a="plan">${lines ? "Modifier l'épargne visée" : "Fixer l'épargne visée"}${ic("chev")}</button>
-      <p class="hint">Le reste = revenus attendus − épargne visée − dépensé − charges encore attendues ce mois
-        − part mensuelle des provisions de l'année. Les catégories hors budget n'y comptent pas.</p>`,
+      <h3>Le plan</h3>
+      ${kv("arrowin", "var(--s2)", "Revenus attendus", p.income ? amount(u(p.income)) : "—", src)}
+      ${unassigned != null ? kv("sliders", unassigned < 0 ? "var(--neg)" : "var(--s4)", "Non attribué", signedAmount(unassigned),
+        unassigned < 0 ? "tes cibles et ton épargne visée dépassent tes revenus attendus" : "revenus attendus − épargne visée − cibles") : ""}`,
     foot: `<button class="secondary" type="button" data-a="bincome" aria-haspopup="dialog">${ic("arrowin")}Revenus attendus</button>
       <button class="secondary" type="button" data-a="plan" aria-haspopup="dialog">${ic("sliders")}Régler le budget</button>`,
   };

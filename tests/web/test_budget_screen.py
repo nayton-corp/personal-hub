@@ -67,11 +67,16 @@ def test_the_month_opens_on_what_is_left_and_its_curve(page: Any) -> None:
     page.wait_for_selector("#budBody .bhero")
     b = _budget(page)
     head = page.inner_text("#budBody .bhero")
-    if b["plan"]["rest"] is not None:
+    # le reste à dépenser est réel (soldes des comptes de dépense) ; l'écart au budget, nommé
+    if b["spendable"] is not None:
         assert "Reste à dépenser" in head
-        assert "par jour" in head or "Dépassé" in head
+        assert "Disponible" not in head
+        if b["rest_to_live"] is not None:
+            assert "sous le budget" in head or "budget dépassé" in head
     else:
-        assert "Dépensé ce mois" in head
+        assert "budget" in head.lower() or "Dépensé" in head
+    # une seule période : le mois
+    assert page.locator('[data-a="bper"]').count() == 0
     assert page.locator("#budBody svg.bcurve").count() == 1
     assert len(b["daily"]) >= 1
     # chaque catégorie suivie a une seule place dans Mon budget
@@ -275,12 +280,12 @@ def test_a_new_category_with_a_target_keeps_its_target_to_confirm(page: Any) -> 
 
 def test_the_flow_shows_in_place_of_the_list(page: Any) -> None:
     open_tab(page, "budget")
-    # chaque vue dit ce qu'elle montre
-    assert "façon de la suivre" in page.inner_text("#budCats")
+    # plus de phrase d'explication sous les vues : les chiffres se suffisent
+    assert "façon de la suivre" not in page.inner_text("#budCats")
     page.locator('#budCats [data-a="bview"][data-v="flow"]').click()
     page.wait_for_selector("#budCats svg")
     assert page.locator("#budCats .fx-row").count() == 0
-    assert "rangé par nature" in page.inner_text("#budCats")
+    assert "rangé par nature" not in page.inner_text("#budCats")
     # chaque poste a sa place, aucun « Autres » fabriqué par l'écran
     month = page.evaluate("new Date().toISOString().slice(0, 7)")
     flows = _get(page, f"/finance/flows?month={month}&period=m")
@@ -308,7 +313,8 @@ def test_what_is_left_to_classify_has_its_line_and_the_overview_the_same_rest(pa
     text = card.inner_text()
     assert "Reste à dépenser" in text
     assert "Reste à vivre" not in text
-    if b["plan"]["rest"] is not None:
+    assert "<span" not in text  # l'écart au budget est du HTML déjà échappé, pas du texte
+    if b["spendable"] is not None:
         shown = page.evaluate("(n) => n.replace(/[^0-9−-]/g, '')", card.locator(".v").inner_text())
-        assert int(shown.replace("−", "-")) == round(b["plan"]["rest"]["minor"] / 100)
+        assert int(shown.replace("−", "-")) == round(b["spendable"]["rest"]["minor"] / 100)
     assert page.problems == []
