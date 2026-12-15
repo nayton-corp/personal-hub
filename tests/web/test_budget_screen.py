@@ -314,6 +314,8 @@ def test_what_is_left_to_classify_has_its_line_and_the_overview_the_same_rest(pa
     assert "Reste à dépenser" in text
     assert "Reste à vivre" not in text
     assert "<span" not in text  # l'écart au budget est du HTML déjà échappé, pas du texte
+    if b["rest_to_live"] is not None:  # la barre du budget consommé, avec le trait du rythme
+        assert card.locator(".pbar").count() == 1
     if b["spendable"] is not None:
         shown = page.evaluate("(n) => n.replace(/[^0-9−-]/g, '')", card.locator(".v").inner_text())
         assert int(shown.replace("−", "-")) == round(b["spendable"]["rest"]["minor"] / 100)

@@ -66,6 +66,8 @@ function cards(b, f) {
     const days = m.daysLeft != null ? `${m.daysLeft} jour${m.daysLeft > 1 ? "s" : ""} restant${m.daysLeft > 1 ? "s" : ""}` : "";
     const gap = gapText(m);
     rest = `<span class="l">${LABEL}${ic("chev")}</span><span class="v num${r < 0 ? " neg" : ""}"><span class="money">${nf(r)}</span></span>
+      ${m.T == null ? "" : `<span class="pbar thin" data-css="--c:${m.state.color}"><i data-css="width:${Math.min(100, m.ratio * 100).toFixed(1)}%"></i>${m.expected != null ?
+        `<span class="pace" data-css="left:${(m.expected * 100).toFixed(1)}%"></span>` : ""}</span>`}
       <span class="s">${[days, gap ? `<span class="${m.rest != null && m.rest < 0 ? "neg" : ""}">${gap}</span>` : ""].filter(Boolean).join(" · ")}</span>`;
   }
   let saved = `<span class="l">Épargné ce mois</span>${skel("block")}`;
