@@ -116,10 +116,10 @@ MOVES = [
 ]
 
 
-def statement(moves: list[list[object]] = MOVES, shared: bool = False) -> bytes:
+def statement(moves: list[list[object]] = MOVES, shared: bool = False, ref: str = "USD") -> bytes:
     head: list[tuple[int, list[object]]] = [
         (4, ["SwissBorg", "", "", "Name", "Test"]),
-        (14, list(swissborg.HEADER)),
+        (14, [h.replace("(USD)", f"({ref})") for h in swissborg.HEADER]),
     ]
     return workbook(head + [(15 + i, m) for i, m in enumerate(moves)], shared=shared)
 
@@ -148,7 +148,8 @@ def test_balances_are_replayed_day_by_day() -> None:
         "SYM:CHF": (Decimal(200), Decimal(1), "CHF"),
         "CRYPTO:BTC": (Decimal("0.0199"), Decimal(50000), "USD"),
     }
-    assert doc.days[0].usd_chf == Decimal("0.8")
+    assert doc.ref == "USD"
+    assert doc.days[0].ref_chf == Decimal("0.8")
     last = {r.key: r.quantity for r in doc.days[-1].snapshot.rows}
     # 0.0199 + 0.0001 de rendement - 0.01 retirés - 0.0004 de frais
     assert last == {"SYM:CHF": Decimal(200), "CRYPTO:BTC": Decimal("0.0096")}
@@ -234,6 +235,60 @@ def test_import_values_history_and_arrival_cost(finance: FinanceDomain) -> None:
     assert {o.status for o in replayed} == {"applied"}
     assert sum(o.new for o in replayed) == 0
     assert rows(finance, "SELECT count(*) FROM entries") == [(9,)]
+
+
+def test_statement_in_francs_needs_no_exchange_rate(finance: FinanceDomain) -> None:
+    """Un profil réglé en francs : les contre-valeurs sont en CHF (« Gross amount (CHF) ») ; les
+    cours et les écritures les prennent telles quelles, sans change."""
+    moves = [
+        move("2026-10-01 10:00", "Deposit", "CHF", "1000", "1000"),
+        move("2026-10-01 10:05", "Sell", "CHF", "800", "800"),
+        move("2026-10-01 10:05", "Buy", "BTC", "0.02", "800", fee="0.0001"),
+    ]
+    data = statement(moves, ref="CHF")
+    assert swissborg.detect("account_statement.xlsx", data) == swissborg.SOURCE
+    doc = swissborg.parse(data)
+    assert doc.ref == "CHF"
+    assert doc.days[0].ref_chf is None
+    btc = {r.key: (r.price, r.currency) for r in doc.days[0].snapshot.rows}["CRYPTO:BTC"]
+    assert btc == (Decimal(40000), "CHF")
+    with begin_immediate(finance.engine()) as conn:
+        catalog.add_account(
+            conn,
+            institution="SwissBorg",
+            name="SwissBorg",
+            kind="crypto",
+            external_ref=swissborg.ACCOUNT,
+            currency="CHF",
+        )
+    finance.importer.process([Incoming("account_statement.xlsx", data)])
+    assert rows(finance, "SELECT count(*) FROM fx_rates WHERE source = 'swissborg'") == [(0,)]
+    ops = rows(
+        finance,
+        "SELECT e.bank_tx_code, e.amount_minor FROM entries e "
+        "WHERE e.kind = 'movement' ORDER BY e.booking_date, e.seq",
+    )
+    assert ops == [
+        ("SWISSBORG/DEPOSIT", 100_000),
+        ("SWISSBORG/TRADE/SELL", -80_000),
+        ("SWISSBORG/TRADE/BUY", 80_000),
+        ("SWISSBORG/FEE/TRADE", -400),
+    ]
+    # la contre-valeur en dollars n'est gardée que si le relevé est en dollars
+    assert rows(finance, "SELECT DISTINCT usd FROM crypto_moves") == [(None,)]
+    with finance.engine().connect() as conn:
+        v = valuation.value_at(conn, "2026-10-02")
+    # 200 CHF en attente + 0.0199 BTC à 40 000 CHF
+    assert v.by_envelope["crypto"] == 20_000 + 79_600
+
+
+def test_header_needs_one_reference_currency() -> None:
+    header = [h.replace("(USD)", "(CHF)") for h in swissborg.HEADER]
+    header[7] = "Fee (USD)"
+    bad = workbook([(14, header), (15, move("2026-10-01 10:00", "Deposit", "CHF", "1", "1"))])
+    assert swissborg.detect("account_statement.xlsx", bad) is None
+    lower = [h.replace("(USD)", "(chf)") for h in swissborg.HEADER]
+    assert swissborg.detect("account_statement.xlsx", workbook([(14, lower)])) is None
 
 
 def test_replay_writes_operations_of_an_earlier_import(
