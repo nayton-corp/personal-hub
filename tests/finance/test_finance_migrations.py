@@ -644,7 +644,9 @@ def test_budget_plan_migration_keeps_categories_and_adds_the_plan(tmp_path: Path
     engine.dispose()
     runner.upgrade(MIGRATIONS, domain.path)
     with domain.engine().connect() as conn:
-        assert rows_of(conn, "SELECT id, name, grp, active FROM categories ORDER BY id") == before
+        # 0035 ajoute une catégorie d'épargne ; les autres gardent leurs lignes
+        after = rows_of(conn, "SELECT id, name, grp, active FROM categories ORDER BY id")
+        assert [r for r in after if r[0] != "epargne-comptes"] == before
         assert rows_of(
             conn, "SELECT count(*) FROM categories WHERE mode IS NOT NULL OR icon IS NOT NULL "
             "OR archived_at IS NOT NULL"
