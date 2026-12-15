@@ -2,6 +2,20 @@
 
 ## [Non publié]
 
+## [0.32.1] · 2026-12-15
+
+### Ajouté
+
+- Budget : l'argent versé d'un compte courant ou de projets vers un de mes comptes à l'objectif
+  d'épargne (réserve, long terme, retraite) compte en épargne, dans la catégorie « Épargne sur
+  mes comptes » ; repris depuis ce compte, il la diminue. Le virement reste neutre dans le
+  patrimoine et le journal (vue `v_budget_allocation`, migration finance 0035).
+
+### Modifié
+
+- Budget : « Remboursements » n'est plus versé d'office dans Santé ; il reste un revenu. Un
+  remboursement qui doit réduire une dépense se classe dans la catégorie de cette dépense.
+
 ## [0.32.0] · 2026-12-15
 
 ### Modifié

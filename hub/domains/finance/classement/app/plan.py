@@ -19,13 +19,11 @@ from sqlalchemy import Connection, text
 
 from hub.domains.finance.classement.app import spendable, upcoming
 from hub.domains.finance.classement.app.insights import (
-    REFUNDS,
     Target,
     category_groups,
     category_names,
     lines_for,
     off_budget,
-    refund_target,
     targets,
     yearly,
 )
@@ -89,7 +87,7 @@ _DAILY = (
     "SELECT v.booking_date, coalesce(v.category_id, :unc), "
     "CASE WHEN c.grp IS NOT NULL THEN c.grp WHEN v.amount_minor < 0 THEN 'variable' "
     "ELSE 'income' END, sum(v.amount_minor), v.currency "
-    "FROM v_entry_allocation v JOIN entries e ON e.seq = v.entry_seq "
+    "FROM v_budget_allocation v JOIN entries e ON e.seq = v.entry_seq "
     "JOIN accounts a ON a.id = v.account_id LEFT JOIN categories c ON c.id = v.category_id "
     "WHERE {scope} AND e.kind != 'opening' AND v.booking_date >= :s AND v.booking_date < :e "
     "GROUP BY 1, 2, 3, 5"
@@ -116,13 +114,9 @@ def daily(conn: Connection, month: str, skip: frozenset[str], until: date | None
         },
     ).fetchall()
     base = base_currency()
-    refund_to = refund_target(conn)
-    refund_grp = category_groups(conn).get(refund_to or "", "")
     fx: FxTable | None = None
     by_day: dict[str, dict[str, int]] = {}
     for day, cat, grp, total, ccy in rows:
-        if cat == REFUNDS and refund_to is not None:
-            cat, grp = refund_to, refund_grp  # versés dans leur catégorie, comme report_for
         if grp not in EXPENSE_GROUPS or cat in skip:
             continue
         minor = int(total)

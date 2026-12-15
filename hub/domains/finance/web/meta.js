@@ -31,7 +31,7 @@ const CAT_LOOK = {
   abonnements: ["repeat", 4], transports: ["train", 6], "voiture-credit": ["car", 5], "voiture-frais": ["car", 6], alimentation: ["cart", 1], restaurants: ["utensils", 2],
   sante: ["heart", 4], loisirs: ["ticket", 3], shopping: ["bag", 4], voyages: ["plane", 6], divers: ["dots", 5],
   retraits: ["banknote", 5], salaire: ["briefcase", 1], remboursements: ["arrowin", 6],
-  "autres-revenus": ["arrowin", 1], rendement: ["trend", 1], "epargne-3a": ["piggy", 0], investissements: ["trend", 0],
+  "autres-revenus": ["arrowin", 1], rendement: ["trend", 1], "epargne-3a": ["piggy", 0], "epargne-comptes": ["piggy", 2], investissements: ["trend", 0],
   crypto: ["coin", 2], "transfer-own": ["swap", -1], "transfer-titres": ["swap", -1], "frais-placement": ["landmark", 5],
   "a-categoriser": ["help", -2], "a-qualifier": ["help", -2], autres: ["dots", -1],
   allocations: ["users", 1], cadeaux: ["gift", 5], formation: ["book", 6], "frais-bancaires": ["receipt", 5],

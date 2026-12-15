@@ -71,12 +71,20 @@ par module (`make web`).
 - **Sans catégorie.** Les règles (lot 3) catégorisent à l'import ; ce qui reste sans
   catégorie compte en dépense variable si c'est négatif, en revenu sinon, sous le nom
   « À catégoriser », jusqu'à ce que tu le catégorises.
-- **Remboursements.** Un remboursement réduit la dépense qu'il rembourse, il n'est pas un
-  revenu. Classé dans la catégorie de la dépense, il la diminue ; classé dans
-  « Remboursements », il est versé dans Santé (`insights.REFUNDS_TO`), pour le budget, le flux,
-  la tendance, la courbe et les sentinelles. Une catégorie remboursée au-delà de ce qu'elle a
+- **Remboursements.** Un remboursement qui doit réduire une dépense se classe dans la catégorie
+  de cette dépense : il la diminue, pour le budget, le flux, la tendance, la courbe et les
+  sentinelles. « Remboursements » reste un revenu : rien n'y est versé d'office dans une autre
+  catégorie. Une catégorie remboursée au-delà de ce qu'elle a
   coûté sur la période tombe à 0 et le surplus compte en revenu (`totals.netted`), dans le flux
   comme dans les totaux.
+- **Épargne sur mes comptes.** Un virement entre mes comptes reste neutre (patrimoine,
+  journal). Pour le budget seulement (vue `v_budget_allocation`, migration 0035), celui qui va
+  d'un compte à l'objectif courant ou projets vers un compte à l'objectif d'épargne (réserve,
+  long terme, retraite) compte dans la catégorie d'épargne « Épargne sur mes comptes »
+  (`epargne-comptes`) ; repris depuis ce compte, il la diminue. Seul le côté du compte qui
+  n'est pas d'épargne est compté. Un virement classé à la main ou par une règle garde sa
+  catégorie. Une poche de projets (vacances, voiture) reste un déplacement : ses dépenses
+  comptent quand on paie.
 - **Flux et « Mon budget ».** Deux vues du même mois, avec les mêmes montants par catégorie :
   le flux range ce qui est passé par nature (fixe, variable, épargne), sans regrouper les petits
   postes ; « Mon budget » range chaque catégorie selon la façon de la suivre (charges fixes du

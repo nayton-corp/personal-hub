@@ -95,7 +95,7 @@ _LINES = (
     "CASE WHEN c.grp IS NOT NULL THEN c.grp WHEN v.amount_minor < 0 THEN 'variable' "
     "ELSE 'income' END, sum(v.amount_minor), count(DISTINCT v.entry_seq), v.currency, "
     "CASE WHEN v.currency = :ccy THEN '' ELSE v.booking_date END "
-    "FROM v_entry_allocation v JOIN entries e ON e.seq = v.entry_seq "
+    "FROM v_budget_allocation v JOIN entries e ON e.seq = v.entry_seq "
     "JOIN accounts a ON a.id = v.account_id "
     "LEFT JOIN categories c ON c.id = v.category_id "
     "WHERE {scope} AND e.kind != 'opening' "
@@ -242,7 +242,7 @@ def trend(
     rows = conn.execute(
         text(
             "SELECT v.booking_date, sum(v.amount_minor), count(*), v.currency "
-            "FROM v_entry_allocation v JOIN entries e ON e.seq = v.entry_seq "
+            "FROM v_budget_allocation v JOIN entries e ON e.seq = v.entry_seq "
             "JOIN accounts a ON a.id = v.account_id "
             "LEFT JOIN categories c ON c.id = v.category_id "
             f"WHERE {scope} AND e.kind = 'movement' "
