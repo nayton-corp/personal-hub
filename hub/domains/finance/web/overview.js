@@ -6,7 +6,7 @@ import { row } from "../../accueil.js";
 import { pendingCount, pendingPath } from "../../approvals.js";
 import { base, units } from "../../format.js";
 import { store } from "../../store.js";
-import { closeSheet, errBox, esc, fill, ic, n0, nf, openSheet, pf, setPref, sgn, skel } from "../../ui.js";
+import { closeSheet, errBox, fill, ic, n0, nf, openSheet, pf, setPref, sgn, skel } from "../../ui.js";
 import { go } from "../../shell.js";
 import { LABEL, gapText } from "./bhero.js";
 import { model } from "./bmodel.js";
