@@ -397,8 +397,10 @@ format Excel, **depuis l'ouverture du compte**) se dépose tel quel (`.xlsx`) da
 d'entrée ou par l'import de l'app. Déclare d'abord le compte : `fin crypto add-wallet swissborg
 --label SwissBorg` (compte `crypto:swissborg`). Les mouvements sont rejoués depuis le premier :
 chaque jour où un solde bouge devient un relevé complet des positions (cryptos, et les francs en
-attente en `SYM:CHF`), avec le cours du jour tiré du fichier (contre-valeur USD ÷ quantité) et
-le change USD/CHF de ses mouvements en francs. Achat, dépôt, rendement et remise de frais
+attente en `SYM:CHF`), avec le cours du jour tiré du fichier (contre-valeur ÷ quantité). Les
+contre-valeurs sont dans la devise de référence du profil SwissBorg, que nomment les en-têtes
+(`Gross amount (USD)`, `Gross amount (CHF)`…) : en francs, elles servent telles quelles ; dans
+une autre devise, son change en francs vient des mouvements en francs du fichier. Achat, dépôt, rendement et remise de frais
 créditent le net ; vente, retrait et frais périodiques débitent.
 
 **Binance, paires retirées et anciens échanges.** Ce que l'API ne rend plus (une paire retirée
@@ -414,7 +416,7 @@ pour un stablecoin). Un frais en BNB attend
 le cours du jour comme les autres opérations. Le collecteur relit d'abord ce qu'il peut : une
 paire déclarée dans `pairs` des secrets est demandée à chaque passage.
 
-Chaque ligne est aussi une opération au registre du compte, en CHF (contre-valeur USD au change
+Chaque ligne est aussi une opération au registre du compte, en CHF (contre-valeur au change
 du jour, le franc tel quel), la quantité en communication, et un mouvement de parts (`trades`)
 qui donne le prix de revient comme pour IBKR :
 

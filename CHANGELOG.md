@@ -2,6 +2,15 @@
 
 ## [Non publié]
 
+## [0.31.2] · 2026-12-15
+
+### Corrigé
+
+- SwissBorg : le relevé de compte d'un profil réglé dans une autre devise que le dollar
+  (« Gross amount (CHF) »…) était refusé (« pas un relevé SwissBorg »). La devise de référence
+  se lit dans les en-têtes : en francs, cours et écritures prennent les contre-valeurs telles
+  quelles ; un relevé redéposé dans une autre devise ne double rien (mêmes clés de ligne).
+
 ## [0.31.1] · 2026-12-02
 
 ### Corrigé
