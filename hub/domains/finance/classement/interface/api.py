@@ -31,6 +31,7 @@ from hub.domains.finance.classement.interface.schemas import (
     TodoOut,
     TrendOut,
     UpcomingOut,
+    WidgetBudgetOut,
 )
 from hub.domains.finance.registre.interface import http
 from hub.domains.finance.registre.interface.http import (
@@ -79,15 +80,19 @@ def build_router(host: Host) -> APIRouter:
                 conn, m, period, host.today(), aggregates_only=aggregates_only(p)
             )
 
-    @r.get("/widget/budget", response_model=BudgetOut)
-    def widget_budget(_p: WidgetReader) -> dict[str, object]:
+    @r.get("/widget/budget", response_model=WidgetBudgetOut)
+    def widget_budget(p: WidgetReader) -> dict[str, object]:
         """Le budget du mois en cours pour un widget d'écran d'accueil : les totaux qu'un jeton
-        d'agrégats voit, jamais une écriture. Sans jeton pour un appareil du tailnet dont le
-        login est dans `auth.widget_logins`."""
+        d'agrégats voit, et les charges fixes une à une (payée ou pas, et quand, sans montant).
+        Sans jeton pour un appareil du tailnet dont le login est dans `auth.widget_logins` ; un
+        jeton d'agrégats n'a pas les charges une à une."""
+        m, today = this_month(host), host.today()
         with engine.connect() as conn:
-            return budget_app.budget(
-                conn, this_month(host), "m", host.today(), aggregates_only=True
-            )
+            out: dict[str, object] = budget_app.budget(conn, m, "m", today, aggregates_only=True)
+            one_by_one = p.is_app or p.allows("finance:widget")
+            dues = upcoming.month_dues(conn, m, today) if one_by_one else []
+        out["fixed"] = [{"name": d.name, "on": d.on, "status": d.status} for d in dues]
+        return out
 
     @r.get("/budget/totals", response_model=BudgetTotalsOut)
     def budget_totals(
