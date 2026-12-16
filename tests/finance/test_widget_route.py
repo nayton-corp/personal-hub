@@ -116,6 +116,10 @@ def test_the_widget_reads_the_budget_as_the_app_shows_it_and_a_token_only_totals
         # pas d'abonnement sur une charge : la catégorie, la date, l'état et le montant
         assert set(rent) == {"category", "name", "on", "status", "amount"}
         assert rent["amount"]["minor"] == 150_000
+        # comme l'écran Budget : une charge sans cible et pas payée ce mois n'y est pas
+        with year.engine().connect() as conn:
+            goal = {str(r[0]) for r in conn.exec_driver_sql("SELECT category_id FROM budgets")}
+        assert all(d["status"] == "paid" or d["category"] in goal for d in b["fixed"])
         # les catégories une à une, comme l'écran Budget : aucune fondue dans « Autres »
         assert "autres" not in {line["category"] for line in b["lines"]}
         assert {g["group"] for g in b["flows"]["groups"]} >= {"fixed", "variable"}
