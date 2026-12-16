@@ -181,3 +181,22 @@ def new_subscriptions(conn: Connection) -> list[tuple[str, str, str, int, str]]:
         for r in rows
         if int(r[5]) == (2 if r[2] == "yearly" else MIN_COUNT)
     ]
+
+
+def widget_dues(conn: Connection, month: str, today: date) -> list[dict[str, object]]:
+    """Les charges fixes du mois pour le widget d'écran d'accueil : la catégorie, payée ou pas,
+    le jour et le montant (payé, ou attendu). Sans les abonnements qui la datent. Comme le bloc
+    « Charges fixes » de l'écran Budget, seulement celles qui ont une cible ou sont payées ce
+    mois : une catégorie sans cible, attendue par simple habitude, n'y est pas."""
+    goal = targets(conn, month)
+    return [
+        {
+            "category": d.category,
+            "name": d.name,
+            "on": d.on,
+            "status": d.status,
+            "amount": in_base(d.amount),
+        }
+        for d in month_dues(conn, month, today)
+        if d.status == "paid" or d.category in goal
+    ]

@@ -104,19 +104,32 @@ fin = seeded.fin
 year = seeded.year
 
 
-def test_the_widget_reads_each_fixed_charge_paid_or_not_and_a_token_does_not(
+def test_the_widget_reads_the_budget_as_the_app_shows_it_and_a_token_only_totals(
     year_ctx: HubContext, year: FinanceDomain
 ) -> None:
     object.__setattr__(year_ctx.settings.auth, "widget_logins", "moi@exemple.ch")
     with TestClient(create_app(year_ctx), base_url="https://hub.example.ts.net") as c:
         b = c.get(PATH, headers=ME).json()
-        rent = next(d for d in b["fixed"] if d["name"] == "Logement")
+        rent = next(d for d in b["fixed"] if d["category"] == "logement")
         assert rent["status"] in {"paid", "due", "late"}
         assert rent["on"][:7] == b["month"]
-        # ni montant ni abonnement : seulement le nom, la date et l'état
-        assert set(rent) == {"name", "on", "status"}
+        # pas d'abonnement sur une charge : la catégorie, la date, l'état et le montant
+        assert set(rent) == {"category", "name", "on", "status", "amount"}
+        assert rent["amount"]["minor"] == 150_000
+        # comme l'écran Budget : une charge sans cible et pas payée ce mois n'y est pas
+        with year.engine().connect() as conn:
+            goal = {str(r[0]) for r in conn.exec_driver_sql("SELECT category_id FROM budgets")}
+        assert all(d["status"] == "paid" or d["category"] in goal for d in b["fixed"])
+        # les catégories une à une, comme l'écran Budget : aucune fondue dans « Autres »
+        assert "autres" not in {line["category"] for line in b["lines"]}
+        assert {g["group"] for g in b["flows"]["groups"]} >= {"fixed", "variable"}
+        assert isinstance(b["icons"], dict)
         with year_ctx.core.engine.begin() as conn:
             _info, secret = tokens.create(conn, "agg", ["aggregates"], "system:test", days=30)
+        with year.engine().begin() as conn:
+            conn.exec_driver_sql("UPDATE categories SET icon = 'home:2' WHERE id = 'logement'")
+        assert c.get(PATH, headers=ME).json()["icons"]["logement"] == "home:2"
         agg = c.get(PATH, headers={"Authorization": f"Bearer {secret}"})
         assert agg.status_code == 200
-        assert agg.json()["fixed"] == []
+        assert (agg.json()["fixed"], agg.json()["icons"]) == ([], {})
+        assert agg.json()["flows"]["month"] == b["month"]
