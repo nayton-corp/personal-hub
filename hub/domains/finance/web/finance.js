@@ -55,11 +55,16 @@ export function after() {
   }
 }
 
-// liens des notifications ntfy : #sources, #alert=<id opaque>, #strategy=<étape> ; true quand le
+// liens des notifications ntfy et du widget : #sources, #budget, #alert=<id opaque>, #strategy=<étape> ; true quand le
 // lien est suivi
 export async function deeplink(h) {
   if (h === "sources") {
     go("sources", { rubric: "conn" });
+    return true;
+  }
+  if (h === "budget") {
+    store.set({ month: store.today, period: "m" });
+    go("budget");
     return true;
   }
   if (h.startsWith("strategy=")) return strategies.deeplink(h.slice(9)).catch(() => false);

@@ -1520,12 +1520,16 @@ export interface WidgetBudgetOut {
   prev_daily: number[];
   year_spent: CategorySpentOut[];
   fixed: WidgetDueOut[];
+  icons: Record<string, string>;
+  flows: FlowsOut;
 }
 
 export interface WidgetDueOut {
+  category: string;
   name: string;
   on: string;
   status: string;
+  amount: MoneyOut;
 }
 
 export interface YearlyOut {

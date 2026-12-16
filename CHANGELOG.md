@@ -6,10 +6,12 @@
 
 ### Ajouté
 
-- Widget d'écran d'accueil : `GET /api/finance/widget/budget` donne aussi les charges fixes du
-  mois une à une (`fixed` : nom de la catégorie, payée ou pas, et le jour ; ni montant ni
-  abonnement), pour l'app et le widget du tailnet. Un jeton d'agrégats n'a que les totaux
+- Widget d'écran d'accueil : `GET /api/finance/widget/budget` donne le budget tel que l'écran
+  Budget le montre, pour l'app et le widget du tailnet : les catégories une à une, les charges
+  fixes du mois (`fixed` : payée ou pas, le jour et le montant), les icônes des catégories
+  (`icons`) et le flux du mois (`flows`). Un jeton d'agrégats n'a que les totaux
   ([securite.md](docs/securite.md)).
+- Le lien `#budget` ouvre l'écran Budget du mois en cours (le widget l'ouvre au toucher).
 
 ## [0.33.0] · 2026-12-16
 
