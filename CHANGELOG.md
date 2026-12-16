@@ -2,6 +2,8 @@
 
 ## [Non publié]
 
+## [0.35.1] · 2026-12-16
+
 ### Corrigé
 
 - Budget : « Soldes au … » prend la dernière donnée la plus récente des comptes de dépense, pas
