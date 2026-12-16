@@ -143,19 +143,6 @@ class BudgetOut(Out):
     year_spent: list[CategorySpentOut]  # dépensé sur 12 mois par catégorie (mois, app seule)
 
 
-class WidgetDueOut(Out):
-    """Une charge fixe du mois pour le widget : payée ou pas, et quand. Ni montant ni abonnement."""
-
-    name: str  # la catégorie
-    on: str  # payée le, ou attendue le
-    status: str  # paid | due | late
-
-
-class WidgetBudgetOut(BudgetOut):
-    # les charges fixes une à une, pour l'app et le widget du tailnet ; vide pour un jeton
-    fixed: list[WidgetDueOut]
-
-
 class UpcomingItemOut(Out):
     kind: str  # fixed (les abonnements repérés restent dans /recurring)
     category: str | None
@@ -236,6 +223,25 @@ class FlowsOut(Out):
     sources: list[FlowItemOut]
     groups: list[FlowGroupOut]
     remainder: MoneyOut
+
+
+class WidgetDueOut(Out):
+    """Une charge fixe du mois pour le widget : payée ou pas, quand, et combien."""
+
+    category: str
+    name: str  # la catégorie
+    on: str  # payée le, ou attendue le
+    status: str  # paid | due | late
+    amount: MoneyOut  # sa cible, sinon ce qu'elle coûte d'habitude
+
+
+class WidgetBudgetOut(BudgetOut):
+    """Le budget tel que l'écran Budget le montre, pour l'app et le widget du tailnet : les
+    catégories une à une. Un jeton d'agrégats n'a que les totaux (`fixed` et `icons` vides)."""
+
+    fixed: list[WidgetDueOut]  # les charges fixes, payées ou attendues
+    icons: dict[str, str]  # catégorie → « icône:teinte » choisie ou du pack (sinon : au widget)
+    flows: FlowsOut  # revenus → fixe, variable, épargne → catégories
 
 
 class TrendPointOut(Out):

@@ -82,16 +82,19 @@ def build_router(host: Host) -> APIRouter:
 
     @r.get("/widget/budget", response_model=WidgetBudgetOut)
     def widget_budget(p: WidgetReader) -> dict[str, object]:
-        """Le budget du mois en cours pour un widget d'écran d'accueil : les totaux qu'un jeton
-        d'agrégats voit, et les charges fixes une à une (payée ou pas, et quand, sans montant).
-        Sans jeton pour un appareil du tailnet dont le login est dans `auth.widget_logins` ; un
-        jeton d'agrégats n'a pas les charges une à une."""
+        """Le budget du mois en cours pour un widget d'écran d'accueil, tel que l'écran Budget
+        le montre : les catégories une à une, les charges fixes (payée ou pas, et quand), leurs
+        icônes et le flux du mois. Jamais une écriture. Sans jeton pour un appareil du tailnet
+        dont le login est dans `auth.widget_logins` ; un jeton d'agrégats n'a que les totaux."""
         m, today = this_month(host), host.today()
+        whole = p.is_app or p.allows("finance:widget")
         with engine.connect() as conn:
-            out: dict[str, object] = budget_app.budget(conn, m, "m", today, aggregates_only=True)
-            one_by_one = p.is_app or p.allows("finance:widget")
-            dues = upcoming.month_dues(conn, m, today) if one_by_one else []
-        out["fixed"] = [{"name": d.name, "on": d.on, "status": d.status} for d in dues]
+            out: dict[str, object] = budget_app.budget(
+                conn, m, "m", today, aggregates_only=not whole
+            )
+            out["flows"] = budget_app.flows(conn, m, aggregates_only=not whole)
+            out["fixed"] = upcoming.widget_dues(conn, m, today) if whole else []
+            out["icons"] = insights.category_icons(conn) if whole else {}
         return out
 
     @r.get("/budget/totals", response_model=BudgetTotalsOut)

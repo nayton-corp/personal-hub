@@ -36,10 +36,11 @@ quittent pas sa machine, sauf les sauvegardes chiffrées qu'elle choisit d'envoy
 - **Le widget d'écran d'accueil** (éteint par défaut) : un widget ne peut garder ni jeton ni
   session. Avec `HUB_WIDGET_LOGINS` (`auth.widget_logins`), un appareil du tailnet dont le
   login Tailscale est dans la liste lit sans jeton les seules routes `/widget/`
-  (`GET /api/finance/widget/budget`) : les totaux d'un jeton d'agrégats, plus les charges fixes
-  du mois une à une (le nom de la catégorie, payée ou pas, et le jour ; ni montant ni
-  abonnement). C'est plus qu'un total : on y lit qu'une charge est passée tel jour. Un jeton
-  d'agrégats qui lit cette route n'a pas ces charges, seulement les totaux.
+  (`GET /api/finance/widget/budget`) : le budget du mois tel que l'écran Budget le montre,
+  soit les catégories une à une (dépensé, cible, reste), les charges fixes (payée ou pas, le
+  jour et le montant), leurs icônes et le flux du mois. C'est plus que des totaux : une catégorie d'une
+  seule écriture laisse lire son montant et son jour. Jamais une écriture elle-même (libellé,
+  contrepartie, compte). Un jeton d'agrégats qui lit cette route n'a que les totaux.
   Le login vient de l'en-tête `Tailscale-User-Login`, que `tailscale serve` pose et retire à
   qui l'enverrait ; il n'ouvre aucune autre route, et aucun jeton ne peut recevoir la portée
   `…:widget`. Ce que ça change : sur ces routes, la barrière est le tailnet seul (un appareil

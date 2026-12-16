@@ -317,3 +317,12 @@ def pillar3a_year(
 
 
 # --- export -----------------------------------------------------------------------------------
+
+
+def category_icons(conn: Connection) -> dict[str, str]:
+    """L'icône de chaque catégorie, « nom:teinte » : celle choisie dans l'écran Catégories,
+    sinon celle du pack pays. Une catégorie sans l'une ni l'autre n'y est pas : l'écran lui
+    donne celle de son groupe ou de son nom."""
+    out = {cat: f"{icon}:{tint}" for cat, (icon, tint) in packs.current().category_icons.items()}
+    rows = conn.execute(text("SELECT id, icon FROM categories WHERE icon IS NOT NULL"))
+    return out | {str(cat): str(icon) for cat, icon in rows}
