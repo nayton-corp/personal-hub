@@ -93,3 +93,30 @@ def test_an_aggregates_token_reads_it_too_and_a_collector_does_not(
 def test_no_token_can_be_given_the_widget_scope() -> None:
     with pytest.raises(tokens.ScopeError):
         tokens.expand_scopes(["finance:widget"])
+
+
+# --- les charges fixes une à une : pour le widget du tailnet, pas pour un jeton d'agrégats
+
+from tests.finance import test_app_reads as seeded  # noqa: E402
+
+year_ctx = seeded.ctx
+fin = seeded.fin
+year = seeded.year
+
+
+def test_the_widget_reads_each_fixed_charge_paid_or_not_and_a_token_does_not(
+    year_ctx: HubContext, year: FinanceDomain
+) -> None:
+    object.__setattr__(year_ctx.settings.auth, "widget_logins", "moi@exemple.ch")
+    with TestClient(create_app(year_ctx), base_url="https://hub.example.ts.net") as c:
+        b = c.get(PATH, headers=ME).json()
+        rent = next(d for d in b["fixed"] if d["name"] == "Logement")
+        assert rent["status"] in {"paid", "due", "late"}
+        assert rent["on"][:7] == b["month"]
+        # ni montant ni abonnement : seulement le nom, la date et l'état
+        assert set(rent) == {"name", "on", "status"}
+        with year_ctx.core.engine.begin() as conn:
+            _info, secret = tokens.create(conn, "agg", ["aggregates"], "system:test", days=30)
+        agg = c.get(PATH, headers={"Authorization": f"Bearer {secret}"})
+        assert agg.status_code == 200
+        assert agg.json()["fixed"] == []

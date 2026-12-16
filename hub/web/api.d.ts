@@ -1492,6 +1492,42 @@ export interface ValidationError {
   ctx?: Record<string, any>;
 }
 
+export interface WidgetBudgetOut {
+  month: string;
+  period: string;
+  months: string[];
+  start: string;
+  end: string;
+  current: boolean;
+  days_left: number;
+  currency: string;
+  income: MoneyOut;
+  expenses: MoneyOut;
+  budgeted_expenses: MoneyOut;
+  budget: MoneyOut | null;
+  rest_to_live: MoneyOut | null;
+  projection: MoneyOut | null;
+  expected: string | null;
+  pace: string | null;
+  over_count: number;
+  state: BudgetStateOut;
+  lines: BudgetLineOut[];
+  missing_fx: MissingFxOut[];
+  off_budget: OffBudgetOut[];
+  plan: PlanOut;
+  spendable: SpendableOut | null;
+  daily: number[];
+  prev_daily: number[];
+  year_spent: CategorySpentOut[];
+  fixed: WidgetDueOut[];
+}
+
+export interface WidgetDueOut {
+  name: string;
+  on: string;
+  status: string;
+}
+
 export interface YearlyOut {
   from?: string | null;
   target: MoneyOut | null;
