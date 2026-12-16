@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+### Corrigé
+
+- Budget : « Soldes au … » prend la dernière donnée la plus récente des comptes de dépense, pas
+  la plus ancienne : un compte qui ne bouge plus ne fait plus croire à des soldes périmés.
+
 ## [0.35.0] · 2026-12-16
 
 ### Ajouté

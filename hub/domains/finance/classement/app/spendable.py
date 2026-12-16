@@ -10,7 +10,10 @@ prévu ; ce chiffre-ci ne l'est pas, il suit les soldes.
 - Ce qui doit encore sortir : les charges fixes du mois pas encore passées (upcoming.py) et
   l'épargne visée pas encore versée (par catégorie d'épargne, la cible moins le versé).
 - Par jour : le reste ÷ les jours restants, aujourd'hui compris ; rien s'il est négatif.
-- `as_of` : la plus ancienne des dernières données des comptes, pour dire de quand date le solde.
+- `as_of` : la plus récente des dernières données des comptes, pour dire de quand date le solde.
+  Pas la plus ancienne : un compte qui ne bouge plus (une devise de voyage) n'a pas de
+  mouvement récent sans pour autant être périmé ; une source en panne se voit dans l'état des
+  sources.
 Seulement pour la période en cours : un mois clos n'a pas de solde « à dépenser ».
 """
 
@@ -99,6 +102,6 @@ def spendable(
         "rest": in_base(value),
         "per_day": None if (p := per_day(value, days_left)) is None else in_base(p),
         "accounts": len(accounts),
-        "as_of": min(known) if known else None,
+        "as_of": max(known) if known else None,
         "missing_fx": missing,
     }
