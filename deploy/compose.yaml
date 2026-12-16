@@ -32,6 +32,8 @@ x-hub-env: &hub-env
   # échéances à rappeler (jeton du registre d'images…) : « nom=AAAA-MM-JJ », séparées par « ; »
   HUB_MONITORING__EXPIRIES: ${HUB_EXPIRIES:-}
   HUB_AUTH__TOKEN_PROPOSALS_PER_HOUR: ${HUB_PROPOSALS_PER_HOUR:-60}   # cartes par heure et par jeton
+  # logins Tailscale dont les appareils lisent sans jeton les routes /widget/ (vide : personne)
+  HUB_AUTH__WIDGET_LOGINS: ${HUB_WIDGET_LOGINS:-}
   # l'assistant et le pont Rappels/Calendrier tournent sur le Mac : sur le Pi, son nom Tailscale
   HUB_ASSISTANT__URL: ${HUB_ASSISTANT_URL:-http://host.docker.internal:8770}
   HUB_AGENDA__BRIDGE_URL: ${HUB_AGENDA_BRIDGE_URL:-http://host.docker.internal:8771}

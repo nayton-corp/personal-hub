@@ -352,5 +352,7 @@ def links(
 
 
 def domain_router_dependencies(name: str) -> list[Any]:
-    """Toute route d'un domaine exige au moins une portée de ce domaine (ou l'app)."""
-    return [Depends(require("app", f"{name}:read", f"{name}:propose", f"{name}:aggregates"))]
+    """Toute route d'un domaine exige au moins une portée de ce domaine (ou l'app). `…:widget`
+    n'existe que sur ses routes `/widget/` (hub.core.auth) : chacune la demande elle-même."""
+    scopes = (f"{name}:read", f"{name}:propose", f"{name}:aggregates", f"{name}:widget")
+    return [Depends(require("app", *scopes))]

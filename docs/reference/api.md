@@ -123,3 +123,4 @@ Toutes les routes, cœur puis domaines installés. La portée exigée et les err
 | `GET` | `/api/finance/trades` | Achats et ventes d'un actif (ordres), pour le journal d'un actif dans l'app. |
 | `GET` | `/api/finance/transfers` | Virements appariés par méthode et virements sans autre côté. Une lecture n'écrit pas : les instantanés se rafraîchissent après la réponse, en tâche de fond. |
 | `GET` | `/api/finance/trend` | Trend |
+| `GET` | `/api/finance/widget/budget` | Le budget du mois en cours pour un widget d'écran d'accueil : les totaux qu'un jeton d'agrégats voit, jamais une écriture. Sans jeton pour un appareil du tailnet dont le login est dans `auth.widget_logins`. |

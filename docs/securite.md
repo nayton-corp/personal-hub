@@ -33,6 +33,15 @@ quittent pas sa machine, sauf les sauvegardes chiffrées qu'elle choisit d'envoy
   palier automatique, jamais avec une portée qui lit des textes, [D-028](decisions.md)) ;
   la portée `app` n'existe que par une session passkey.
 
+- **Le widget d'écran d'accueil** (éteint par défaut) : un widget ne peut garder ni jeton ni
+  session. Avec `HUB_WIDGET_LOGINS` (`auth.widget_logins`), un appareil du tailnet dont le
+  login Tailscale est dans la liste lit sans jeton les seules routes `/widget/`
+  (`GET /api/finance/widget/budget`) : les totaux d'un jeton d'agrégats, jamais une écriture.
+  Le login vient de l'en-tête `Tailscale-User-Login`, que `tailscale serve` pose et retire à
+  qui l'enverrait ; il n'ouvre aucune autre route, et aucun jeton ne peut recevoir la portée
+  `…:widget`. Ce que ça change : sur ces routes, la barrière est le tailnet seul (un appareil
+  à toi, déverrouillé, Tailscale allumé), plus un secret.
+
 ## Ce qu'un programme peut faire
 
 - **Lire** : un jeton `…:aggregates` (celui de Claude) ne voit que des totaux, jamais une

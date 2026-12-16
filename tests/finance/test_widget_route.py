@@ -1,0 +1,95 @@
+"""La route du widget d'écran d'accueil : sans jeton pour un login Tailscale choisi, nulle part
+ailleurs que sur `/widget/`, et jamais plus que des totaux."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from hub.api.app import create_app
+from hub.core import tokens
+from hub.core.context import HubContext
+from hub.core.registry import Registry
+from hub.domains.finance.domain import FinanceDomain
+from hub.platform.settings import Auth
+from tests.finance.conftest import finance_settings
+
+ME = {"Tailscale-User-Login": "Moi@Exemple.ch"}
+PATH = "/api/finance/widget/budget"
+
+
+def _hub(tmp_path: Path, logins: str = "") -> HubContext:
+    settings = finance_settings(tmp_path).model_copy(update={"auth": Auth(widget_logins=logins)})
+    hub = HubContext.build(settings, Registry([FinanceDomain(settings)]))
+    hub.migrate_all()
+    return hub
+
+
+@pytest.fixture
+def ctx(tmp_path: Path) -> Iterator[HubContext]:
+    hub = _hub(tmp_path, "autre@exemple.org, moi@exemple.ch")
+    yield hub
+    hub.dispose()
+
+
+@pytest.fixture
+def client(ctx: HubContext) -> Iterator[TestClient]:
+    with TestClient(create_app(ctx), base_url="https://hub.example.ts.net") as c:
+        yield c
+
+
+def test_a_chosen_tailnet_login_reads_the_budget_without_a_token(client: TestClient) -> None:
+    r = client.get(PATH, headers=ME)
+    assert r.status_code == 200
+    b = r.json()
+    assert b["current"] is True
+    assert b["period"] == "m"
+    assert {"spendable", "days_left", "daily", "prev_daily", "lines", "state"} <= b.keys()
+
+
+def test_nobody_else_reads_it(client: TestClient) -> None:
+    assert client.get(PATH).status_code == 401
+    assert (
+        client.get(PATH, headers={"Tailscale-User-Login": "inconnu@exemple.ch"}).status_code == 401
+    )
+    assert client.get(PATH, headers={"Tailscale-User-Login": ""}).status_code == 401
+
+
+def test_the_tailnet_login_opens_nothing_but_widget_routes(client: TestClient) -> None:
+    for path in ("/api/finance/budget", "/api/finance/entries", "/api/finance/accounts"):
+        assert client.get(path, headers=ME).status_code == 401, path
+    assert client.get("/api/domains", headers=ME).status_code == 401
+    # un chemin qui contient « /widget/ » ailleurs n'ouvre rien non plus : aucune portée ne suit
+    assert client.get("/api/finance/budget?x=/widget/", headers=ME).status_code == 401
+
+
+def test_off_by_default(tmp_path: Path) -> None:
+    hub = _hub(tmp_path)
+    try:
+        with TestClient(create_app(hub), base_url="https://hub.example.ts.net") as c:
+            assert c.get(PATH, headers=ME).status_code == 401
+    finally:
+        hub.dispose()
+
+
+def test_an_aggregates_token_reads_it_too_and_a_collector_does_not(
+    client: TestClient, ctx: HubContext
+) -> None:
+    def bearer(scope: str) -> dict[str, str]:
+        with ctx.core.engine.begin() as conn:
+            _info, secret = tokens.create(conn, scope, [scope], "system:test", days=30)
+        return {"Authorization": f"Bearer {secret}"}
+
+    assert client.get(PATH, headers=bearer("aggregates")).status_code == 200
+    assert client.get(PATH, headers=bearer("core:collector")).status_code == 403
+    # un jeton faux reste refusé, même avec l'en-tête du tailnet
+    bad = {"Authorization": "Bearer hub_faux", **ME}
+    assert client.get(PATH, headers=bad).status_code == 401
+
+
+def test_no_token_can_be_given_the_widget_scope() -> None:
+    with pytest.raises(tokens.ScopeError):
+        tokens.expand_scopes(["finance:widget"])

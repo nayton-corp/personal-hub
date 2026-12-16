@@ -21,6 +21,8 @@ DATE = r"^\d{4}-\d{2}-\d{2}$"
 
 Reader = Annotated[Principal, Depends(require("app", "finance:read"))]
 AnyReader = Annotated[Principal, Depends(require("app", "finance:read", "finance:aggregates"))]
+# le widget d'écran d'accueil (hub.core.auth) : des totaux, comme un jeton d'agrégats
+WidgetReader = Annotated[Principal, Depends(require("app", "finance:widget", "finance:aggregates"))]
 
 
 class Host(Protocol):
