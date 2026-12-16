@@ -2,6 +2,8 @@
 
 ## [Non publié]
 
+## [0.33.0] · 2026-12-16
+
 ### Ajouté
 
 - Widget d'écran d'accueil : `GET /api/finance/widget/budget` donne le budget du mois en cours
