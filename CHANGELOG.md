@@ -8,6 +8,8 @@
 
 - Budget : « Soldes au … » prend la dernière donnée la plus récente des comptes de dépense, pas
   la plus ancienne : un compte qui ne bouge plus ne fait plus croire à des soldes périmés.
+- CI : l'image gitleaks est tirée de ghcr.io (même empreinte) au lieu de Docker Hub, qui
+  refusait les téléchargements anonymes des exécuteurs GitHub.
 
 ## [0.35.0] · 2026-12-16
 
