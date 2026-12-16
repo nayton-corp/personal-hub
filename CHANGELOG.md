@@ -2,6 +2,14 @@
 
 ## [Non publié]
 
+### Ajouté
+
+- Widget d'écran d'accueil : `GET /api/finance/widget/budget` donne le budget du mois en cours
+  (reste à dépenser, par jour, écart au budget, courbe, catégories), en totaux seulement. Un
+  widget ne peut garder aucun jeton : avec `HUB_WIDGET_LOGINS` (ton login Tailscale, vide par
+  défaut), tes appareils du tailnet lisent les routes `/widget/` sans jeton, et rien d'autre
+  ([securite.md](docs/securite.md)).
+
 ## [0.32.1] · 2026-12-15
 
 ### Ajouté

@@ -1,4 +1,8 @@
-"""Qui parle et ce qu'il peut faire : jeton Bearer à portées, ou session passkey (portée app)."""
+"""Qui parle et ce qu'il peut faire : jeton Bearer à portées, ou session passkey (portée app).
+
+Un widget d'écran d'accueil ne peut garder ni jeton ni session : sur les seules routes
+`/widget/`, un appareil du tailnet parle au nom de son login Tailscale, s'il est dans
+`auth.widget_logins`, avec la seule portée `<domaine>:widget`."""
 
 from __future__ import annotations
 
@@ -15,6 +19,7 @@ from hub.core.errors import Problem
 from hub.platform.db import begin_immediate
 
 SESSION_COOKIE = "hub_session"
+TAILNET_LOGIN = "tailscale-user-login"
 
 
 @dataclass(frozen=True)
@@ -71,7 +76,20 @@ def current_principal(request: Request, hub: Ctx) -> Principal:
         if session is None:
             raise Problem("auth.invalid", "session expirée")
         return Principal(actor=session.actor, scopes=frozenset({"app"}), is_app=True)
+    widget = _widget(request, hub)
+    if widget is not None:
+        return widget
     raise Problem("auth.missing")
+
+
+def _widget(request: Request, hub: HubContext) -> Principal | None:
+    """L'appareil du tailnet qui lit une route `/widget/` : reconnu à l'en-tête que
+    `tailscale serve` pose (et retire à qui l'enverrait), jamais ailleurs que sur ces routes."""
+    allowed = {x.strip().lower() for x in hub.settings.auth.widget_logins.split(",")} - {""}
+    login = request.headers.get(TAILNET_LOGIN, "").strip().lower()
+    if not allowed or login not in allowed or "/widget/" not in request.url.path:
+        return None
+    return Principal(actor="system:widget", scopes=frozenset({"*:widget"}))
 
 
 CurrentPrincipal = Annotated[Principal, Depends(current_principal)]

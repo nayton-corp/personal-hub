@@ -38,6 +38,7 @@ from hub.domains.finance.registre.interface.http import (
     PERIOD,
     AnyReader,
     Reader,
+    WidgetReader,
     aggregates_only,
     checked_month,
     this_month,
@@ -76,6 +77,16 @@ def build_router(host: Host) -> APIRouter:
         with engine.connect() as conn:
             return budget_app.budget(
                 conn, m, period, host.today(), aggregates_only=aggregates_only(p)
+            )
+
+    @r.get("/widget/budget", response_model=BudgetOut)
+    def widget_budget(_p: WidgetReader) -> dict[str, object]:
+        """Le budget du mois en cours pour un widget d'écran d'accueil : les totaux qu'un jeton
+        d'agrégats voit, jamais une écriture. Sans jeton pour un appareil du tailnet dont le
+        login est dans `auth.widget_logins`."""
+        with engine.connect() as conn:
+            return budget_app.budget(
+                conn, this_month(host), "m", host.today(), aggregates_only=True
             )
 
     @r.get("/budget/totals", response_model=BudgetTotalsOut)

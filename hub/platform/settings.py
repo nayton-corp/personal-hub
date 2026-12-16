@@ -83,6 +83,11 @@ class Auth(BaseModel):
     login_attempts_per_minute: int = 10
     # propositions qu'un jeton (un modèle) peut créer par heure glissante ; l'app n'a pas de limite
     token_proposals_per_hour: int = Field(default=60, ge=1, le=10_000)
+    # logins Tailscale (« moi@exemple.ch », séparés par des virgules) dont les appareils lisent
+    # sans jeton les routes `/widget/` : le widget d'écran d'accueil du téléphone, qui ne peut
+    # garder aucun secret. Vide : ces routes demandent un jeton ou une session, comme les
+    # autres. `tailscale serve` pose `Tailscale-User-Login` et le retire à qui l'enverrait.
+    widget_logins: str = ""
 
 
 class Notify(BaseModel):

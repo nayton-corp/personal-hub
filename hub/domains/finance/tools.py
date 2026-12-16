@@ -136,6 +136,7 @@ ROUTE_TOOLS: dict[str, str | None] = {
     "/imports/{import_id}": None,
     "/summary": "finance_month_summary",
     "/budget": "finance_budget_status",
+    "/widget/budget": "finance_budget_status",  # le même budget, pour le widget
     "/budget/totals": "finance_budget_months",
     "/budget/months": "finance_budget_months",
     "/budget/upcoming": "finance_budget_upcoming",
