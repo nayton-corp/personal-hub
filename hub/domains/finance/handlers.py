@@ -106,8 +106,11 @@ from hub.domains.finance.registre.app.entry_kinds import (
     CreateCategoryHandler,
 )
 from hub.domains.finance.registre.app.period_kinds import (
+    SetEarlyDays,
+    SetEarlyDaysHandler,
     SetMonthStart,
     SetMonthStartHandler,
+    early_days_inverse,
     month_start_inverse,
 )
 from hub.domains.finance.sources.app.import_kinds import (
@@ -217,6 +220,13 @@ def build_kinds(domain: Finance) -> Mapping[str, ProposalKind]:
             SetMonthStartHandler(domain),
             reversible=True,
             inverse=month_start_inverse,
+            ai_allowed=True,
+        ),
+        "set_early_days": ProposalKind(
+            SetEarlyDays,
+            SetEarlyDaysHandler(),
+            reversible=True,
+            inverse=early_days_inverse,
             ai_allowed=True,
         ),
         "link_crypto_moves": ProposalKind(

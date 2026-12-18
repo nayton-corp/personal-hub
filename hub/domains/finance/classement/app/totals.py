@@ -10,7 +10,7 @@ regroupée dans « Autres » : un total ne doit pas révéler une transaction.""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from sqlalchemy import Connection, text
@@ -84,6 +84,28 @@ def scope_clause(conn: Connection) -> tuple[str, dict[str, str]]:
     return _SCOPE.format(ids=ids), params
 
 
+# L'argent reçu en avance (period.early_days) : un salaire ou une rentrée classée dans une charge
+# fixe (une part de loyer remboursée) reçus peu avant le début d'un mois budgétaire
+# comptent pour ce mois-là. Les dépenses et les autres rentrées restent au mois de leur date.
+EARLY = "(v.amount_minor > 0 AND (v.category_id = 'salaire' OR c.grp = 'fixed'))"
+
+
+def window(start: str, after: str, until: str | None = None) -> tuple[str, dict[str, str]]:
+    """La clause des dates d'une période du budget (alias v, c) de `start` à `after` exclu, deux
+    débuts de mois budgétaires : sans ce qui arrive en avance pour le mois d'après, avec ce qui
+    arrive en avance pour le premier. `until` (exclu) coupe la période plus tôt, le jour où on
+    la regarde. Paramètres :s, :e, :sa, :ea."""
+    days = timedelta(days=period.early_days())
+    early_start = (date.fromisoformat(start) - days).isoformat()
+    early_after = (date.fromisoformat(after) - days).isoformat()
+    clause = (
+        f"((v.booking_date >= :s AND v.booking_date < :e AND NOT ({EARLY} "
+        f"AND v.booking_date >= :ea)) OR ({EARLY} AND v.booking_date >= :sa "
+        "AND v.booking_date < :s))"
+    )
+    return clause, {"s": start, "e": until or after, "sa": early_start, "ea": early_after}
+
+
 # Les règles (lot 3) catégorisent à l'import ; ce qui reste sans catégorie compte, comme dans
 # l'ancien script, en dépense variable s'il est négatif et en revenu sinon (la règle de départ
 # « autres revenus » prend déjà presque tous les crédits). Il garde l'identifiant
@@ -98,20 +120,21 @@ _LINES = (
     "FROM v_budget_allocation v JOIN entries e ON e.seq = v.entry_seq "
     "JOIN accounts a ON a.id = v.account_id "
     "LEFT JOIN categories c ON c.id = v.category_id "
-    "WHERE {scope} AND e.kind != 'opening' "
-    "AND v.booking_date >= :s AND v.booking_date < :e GROUP BY 1, 2, 5, 6 ORDER BY 3, 1"
+    "WHERE {scope} AND e.kind != 'opening' AND {dates} GROUP BY 1, 2, 5, 6 ORDER BY 3, 1"
 )
 
 
 def period_report(conn: Connection, start: str, end: str, fx: FxTable | None = None) -> Lines:
     """Totaux par catégorie des comptes de budget (et des dépenses catégorisées des autres comptes
-    courants, `_SCOPE`), entre `start` inclus et `end` exclu, dans la devise de base : une
+    courants, `_SCOPE`), entre `start` inclus et `end` exclu, deux débuts de mois budgétaires,
+    l'argent reçu en avance rangé dans son mois (`window`), dans la devise de base : une
     écriture en devise au change de son jour, sans change signalée et laissée de côté."""
     base = base_currency()
     scope, params = scope_clause(conn)
+    dates, bounds = window(start, end)
     rows = conn.execute(
-        text(_LINES.format(scope=scope)),
-        {**params, "unc": UNCATEGORIZED, "ccy": base, "s": start, "e": end},
+        text(_LINES.format(scope=scope, dates=dates)),
+        {**params, **bounds, "unc": UNCATEGORIZED, "ccy": base},
     ).fetchall()
     found: dict[tuple[str, str], list[int]] = {}
     missing: dict[tuple[str, str], int] = {}
@@ -239,20 +262,20 @@ def trend(
         if category
         else "AND (c.grp IN ('fixed', 'variable') OR (c.id IS NULL AND v.amount_minor < 0))"
     )
+    dates, bounds = window(start, end)
     rows = conn.execute(
         text(
-            "SELECT v.booking_date, sum(v.amount_minor), count(*), v.currency "
+            f"SELECT v.booking_date, sum(v.amount_minor), count(*), v.currency, {EARLY} "
             "FROM v_budget_allocation v JOIN entries e ON e.seq = v.entry_seq "
             "JOIN accounts a ON a.id = v.account_id "
             "LEFT JOIN categories c ON c.id = v.category_id "
-            f"WHERE {scope} AND e.kind = 'movement' "
-            f"AND v.booking_date >= :s AND v.booking_date < :e {cat_clause} GROUP BY 1, 4"
+            f"WHERE {scope} AND e.kind = 'movement' AND {dates} {cat_clause} GROUP BY 1, 4, 5"
         ),
-        {**params, "s": start, "e": end, "cat": category},
+        {**params, **bounds, "cat": category},
     ).fetchall()
     fx: FxTable | None = None
     found: dict[str, tuple[int, int]] = {}
-    for day, total, count, ccy in rows:  # par jour, rangé dans son mois budgétaire
+    for day, total, count, ccy, early in rows:  # par jour, rangé dans son mois budgétaire
         minor = int(total)
         if ccy != currency:
             fx = fx or FxTable(conn)
@@ -260,7 +283,7 @@ def trend(
             if converted is None:
                 continue  # sans change ce jour-là : hors de la tendance (le budget le signale)
             minor = converted
-        m = period.month_of(date.fromisoformat(day))
+        m = period.budget_month(date.fromisoformat(day), bool(early))
         t, c = found.get(m, (0, 0))
         found[m] = (t + minor, c + int(count))
     series = []

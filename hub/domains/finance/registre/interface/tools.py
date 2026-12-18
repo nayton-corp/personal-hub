@@ -277,6 +277,7 @@ class RegistreTools(ToolBox):
         start, end = period.bounds(month)
         with self.engine.connect() as conn:
             rules = period_kinds.rules_read(conn)
+            early = period_kinds.early_read(conn)
             return self._wrap(
                 conn,
                 {
@@ -284,6 +285,7 @@ class RegistreTools(ToolBox):
                     "current_month": month,
                     "current_period": {"start": start.isoformat(), "end": end.isoformat()},
                     "rules": [{"valid_from": v, "start_day": d} for v, d in dict(rules).items()],
+                    "early_days": early,
                 },
             )
 

@@ -159,6 +159,7 @@ def copy_reference(src: Connection, dst: Connection) -> None:
         ("reconcile_decisions", "id"),
         ("reconcile_withdrawals", "decision_id"),
         ("budget_period_rules", "id"),
+        ("budget_early_rules", "id"),
         ("strategies", "id"),
         ("strategy_steps", "id"),
     ):

@@ -4,6 +4,7 @@ découpage ; l'inverse repose la règle d'avant sur le même mois."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date
 from typing import Any, Protocol
 
@@ -93,3 +94,55 @@ def month_start_inverse(
         "start_day": int(result["previous"]),
         "valid_from": str(result["valid_from"]),
     }
+
+
+class SetEarlyDays(Params):
+    days: int = Field(ge=0, le=period.MAX_EARLY)
+
+
+def early_read(conn: Connection) -> int:
+    """Le réglage en vigueur : la dernière ligne posée, 0 sans ligne."""
+    row = conn.execute(
+        text("SELECT days FROM budget_early_rules ORDER BY created_at DESC, id DESC LIMIT 1")
+    ).fetchone()
+    return int(row[0]) if row else 0
+
+
+def _early_said(days: int) -> str:
+    return "jamais" if days == 0 else f"jusqu'à {days} jour{'s' if days > 1 else ''} avant"
+
+
+class SetEarlyDaysHandler:
+    """Proposition `set_early_days` : combien de jours avant le début d'un mois budgétaire un
+    salaire ou une rentrée sur une charge fixe comptent déjà pour lui (period.budget_month)."""
+
+    def preview(self, conn: Connection, params: BaseModel) -> Preview:
+        assert isinstance(params, SetEarlyDays)  # noqa: S101
+        before = early_read(conn)
+        then = f" (avant : {_early_said(before)})" if before != params.days else " (inchangé)"
+        return Preview(
+            summary=f"Salaire reçu en avance, compté au mois suivant : {_early_said(params.days)}"
+            f"{then}",
+            details={"days": params.days, "previous": before},
+            fingerprint=fp("set_early_days", before),
+        )
+
+    def apply(self, conn: Connection, params: BaseModel, proposal_id: str) -> dict[str, int]:
+        assert isinstance(params, SetEarlyDays)  # noqa: S101
+        before = early_read(conn)
+        conn.execute(
+            text(
+                "INSERT INTO budget_early_rules (id, days, created_at, actor, proposal_id) "
+                "VALUES (:id, :d, :at, 'proposal', :p)"
+            ),
+            {"id": new_id(), "d": params.days, "at": now_iso(), "p": proposal_id},
+        )
+        period.set_early_days(params.days)
+        return {"days": params.days, "previous": before}
+
+
+def early_days_inverse(
+    params: Mapping[str, object], result: Mapping[str, object]
+) -> tuple[str, dict[str, int]]:
+    """Repose le réglage d'avant."""
+    return "set_early_days", {"days": int(str(result["previous"]))}

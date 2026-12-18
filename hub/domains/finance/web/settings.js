@@ -68,7 +68,9 @@ export function rubric(r) {
     const se = store.use(SETTINGS), day = se.data ? se.data.month_start_day : monthStartDay();
     fill($("budget-rows"), `
     <div class="setrow"><label for="month-start" id="month-start-lbl">Début du mois budgétaire<small>${se.data ? esc(example(se.data)) : "Le jour de ta paie, par exemple."} Après le 15, le mois porte le nom du mois où il finit.</small></label>
-      <select id="month-start" class="select-day">${DAYS.map((d) => `<option value="${d}" ${d === day ? "selected" : ""}>le ${d === 1 ? "1er" : d}</option>`).join("")}</select></div>`);
+      <select id="month-start" class="select-day">${DAYS.map((d) => `<option value="${d}" ${d === day ? "selected" : ""}>le ${d === 1 ? "1er" : d}</option>`).join("")}</select></div>
+    <div class="setrow"><label for="early-days" id="early-days-lbl">Argent reçu en avance<small>${EARLY_HINT}</small></label>
+      <select id="early-days" class="select-day" ${se.data ? "" : "disabled"}>${earlyOptions(se.data)}</select></div>`);
   }
   if (r === "tax") {
     const t = taxRate();
@@ -84,6 +86,30 @@ export const actions = {
     store.notify();
   },
 };
+
+const EARLY = Array.from({ length: 16 }, (_, i) => i);
+const earlyLabel = (d) => (d === 0 ? "jamais" : `${d} jour${d > 1 ? "s" : ""} avant`);
+const earlyOptions = (data) =>
+  EARLY.map((d) => `<option value="${d}" ${data && d === data.early_days ? "selected" : ""}>${earlyLabel(d)}</option>`).join("");
+const EARLY_HINT =
+  "Un salaire, ou un remboursement classé dans une charge fixe (une part de loyer remboursée), " +
+  "reçu jusqu'à ce nombre de jours avant le début du mois compte pour le mois qui commence. " +
+  "Les dépenses restent dans le mois de leur date.";
+
+// les jours d'avance sont une proposition (`set_early_days`) : un Face ID, et tout le budget
+// se recalcule
+document.addEventListener("change", async (e) => {
+  if (e.target.id !== "early-days") return;
+  const days = Number(e.target.value);
+  try {
+    const [text, bad] = outcome(await proposeAndApprove([["set_early_days", { days }]]));
+    if (bad) toast(text, { error: true });
+    else toast(days ? `Reçu jusqu'à ${days} jour${days > 1 ? "s" : ""} avant : compté au mois suivant` : "L'argent reçu en avance reste dans son mois");
+  } catch (err) {
+    toast(failure(err), { error: true });
+  }
+  store.invalidate();
+});
 
 // le jour de début est une proposition (`set_month_start`, Double Sas) : un Face ID, et le
 // mois en cours suit ; les mois d'avant gardent leur découpage

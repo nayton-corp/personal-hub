@@ -8,17 +8,24 @@ Le jour de début est un réglage daté (table `budget_period_rules`, audit M9) 
 pour les mois budgétaires à partir de son `valid_from` (« AAAA-MM »), la plus récente règle
 posée sur un même mois l'emporte, et les mois d'avant gardent leur découpage. Chaque connexion
 relit les règles (FinanceDomain), pour que l'API, le planificateur et le CLI s'accordent.
+
+L'argent qui arrive en avance (table `budget_early_rules`) : un salaire ou une rentrée classée
+dans une charge fixe reçus dans les `early_days` jours avant le début d'un mois budgétaire
+comptent pour ce mois-là (un salaire versé quelques jours plus tôt paie le mois qui commence le 25).
+Les dépenses, elles, restent toujours dans le mois de leur date.
 """
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 MAX_DAY = 28  # tous les mois ont un 28
 LATE = 15  # au-delà, le mois est nommé d'après sa fin
 FOREVER = "1900-01"  # une règle sans date vaut depuis toujours
 Rule = tuple[str, int]  # (premier mois budgétaire couvert « AAAA-MM », jour de début)
+MAX_EARLY = 15  # un mois budgétaire dure au moins 28 jours : la fenêtre reste dans le mois d'avant
 _state: dict[str, tuple[Rule, ...]] = {"rules": ()}
+_early: dict[str, int] = {"days": 0}
 
 
 def rules() -> tuple[Rule, ...]:
@@ -37,6 +44,16 @@ def set_rules(found: list[Rule] | tuple[Rule, ...]) -> None:
 def set_start_day(day: int) -> None:
     """Un seul jour de début, depuis toujours (tests, bases d'avant les règles datées)."""
     set_rules([(FOREVER, day)])
+
+
+def early_days() -> int:
+    """Jours avant le début d'un mois budgétaire où l'argent reçu en avance compte déjà pour lui
+    (0 : jamais)."""
+    return _early["days"]
+
+
+def set_early_days(days: int) -> None:
+    _early["days"] = days if 0 <= days <= MAX_EARLY else 0
 
 
 def start_day(month: str | None = None) -> int:
@@ -87,3 +104,18 @@ def month_of(day: date) -> str:
         if first <= day < nxt:
             return candidate
     return f"{y:04d}-{m:02d}"  # sans règle cohérente : le mois civil
+
+
+def budget_month(day: date, early: bool) -> str:
+    """Le mois budgétaire où compte une écriture du `day` : celui qui le contient, ou le suivant
+    pour de l'argent reçu en avance (`early` : un salaire, une rentrée sur une charge fixe) dans
+    les `early_days` jours avant son début."""
+    month = month_of(day)
+    if not early or not _early["days"]:
+        return month
+    y, m = (int(x) for x in month.split("-"))
+    ny, nm = _shift(y, m, 1)
+    following = f"{ny:04d}-{nm:02d}"
+    if day >= _start(following) - timedelta(days=_early["days"]):
+        return following
+    return month
