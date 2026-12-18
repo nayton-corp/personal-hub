@@ -244,3 +244,5 @@ def test_only_spending_accounts_make_the_real_rest(
     after = budget(client, ctx)["spendable"]
     assert minor(after["balance"]) == minor(before["balance"]) + 50_000
     assert after["accounts"] == before["accounts"] + 1
+    # la poche ne bouge plus depuis son ouverture : le solde reste daté par l'autre compte
+    assert after["as_of"] == before["as_of"]
