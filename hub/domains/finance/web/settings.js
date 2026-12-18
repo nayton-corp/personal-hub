@@ -92,7 +92,7 @@ const earlyLabel = (d) => (d === 0 ? "jamais" : `${d} jour${d > 1 ? "s" : ""} av
 const earlyOptions = (data) =>
   EARLY.map((d) => `<option value="${d}" ${data && d === data.early_days ? "selected" : ""}>${earlyLabel(d)}</option>`).join("");
 const EARLY_HINT =
-  "Un salaire, ou un remboursement classé dans une charge fixe (la part de loyer d'une colocataire), " +
+  "Un salaire, ou un remboursement classé dans une charge fixe (une part de loyer remboursée), " +
   "reçu jusqu'à ce nombre de jours avant le début du mois compte pour le mois qui commence. " +
   "Les dépenses restent dans le mois de leur date.";
 

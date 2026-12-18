@@ -1,8 +1,8 @@
 """finance.db : l'argent reçu juste avant le début du mois budgétaire compte au mois suivant.
 
 `budget_early_rules` : le nombre de jours avant le début d'un mois budgétaire où un salaire (la
-catégorie `salaire`) ou une rentrée classée dans une charge fixe (une colocataire qui rembourse
-le loyer) compte déjà pour ce mois-là : le salaire de décembre versé le 20 paie le mois qui
+catégorie `salaire`) ou une rentrée classée dans une charge fixe (une part de loyer
+remboursée) compte déjà pour ce mois-là : un salaire versé quelques jours plus tôt paie le mois qui
 commence le 25. Un réglage posé par une proposition (`set_early_days`), en ajout seul : la
 dernière ligne l'emporte. 0 le coupe, 15 au plus. Une instance dont le mois budgétaire commence
 déjà le jour de la paie (une règle autre que le 1er) part de 10 jours ; les autres de 0 : avec

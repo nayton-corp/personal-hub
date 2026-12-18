@@ -1,5 +1,5 @@
 """L'argent reçu en avance (`set_early_days`, migration 0036) : un salaire, ou une rentrée classée
-dans une charge fixe (la part de loyer d'une colocataire), reçus peu avant le début d'un mois
+dans une charge fixe (une part de loyer remboursée), reçus peu avant le début d'un mois
 budgétaire comptent pour ce mois-là. Les dépenses restent au mois de leur date."""
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ def test_early_salary_and_rent_share_count_in_the_next_month(
     # une instance neuve, aux mois civils : rien ne bouge
     assert client.get("/api/finance/settings").json()["early_days"] == 0
     # le mois commence le 26 : le salaire du 25 arrive un jour avant ; le 23 octobre, une
-    # colocataire rembourse sa part du loyer (classée dans Logement, une charge fixe)
+    # part du loyer est remboursée (classée dans Logement, une charge fixe)
     assert accept(ctx, create(ctx, "set_month_start", {"start_day": 26})).status == "applied"
     _categorize(year, "Remboursement Inconnu", "logement")
 

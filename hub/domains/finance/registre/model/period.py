@@ -11,7 +11,7 @@ relit les règles (FinanceDomain), pour que l'API, le planificateur et le CLI s'
 
 L'argent qui arrive en avance (table `budget_early_rules`) : un salaire ou une rentrée classée
 dans une charge fixe reçus dans les `early_days` jours avant le début d'un mois budgétaire
-comptent pour ce mois-là (le salaire de décembre versé le 20 paie le mois qui commence le 25).
+comptent pour ce mois-là (un salaire versé quelques jours plus tôt paie le mois qui commence le 25).
 Les dépenses, elles, restent toujours dans le mois de leur date.
 """
 

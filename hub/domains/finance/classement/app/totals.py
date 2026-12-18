@@ -85,7 +85,7 @@ def scope_clause(conn: Connection) -> tuple[str, dict[str, str]]:
 
 
 # L'argent reçu en avance (period.early_days) : un salaire ou une rentrée classée dans une charge
-# fixe (une colocataire qui rembourse le loyer) reçus peu avant le début d'un mois budgétaire
+# fixe (une part de loyer remboursée) reçus peu avant le début d'un mois budgétaire
 # comptent pour ce mois-là. Les dépenses et les autres rentrées restent au mois de leur date.
 EARLY = "(v.amount_minor > 0 AND (v.category_id = 'salaire' OR c.grp = 'fixed'))"
 
