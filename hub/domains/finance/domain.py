@@ -76,6 +76,14 @@ def _read_period(dbapi_conn: sqlite3.Connection, _record: Any, _proxy: Any) -> N
         log.warning("period.rules_unavailable", error=type(exc).__name__)
         rows = []
     period.set_rules([(str(r[0]), int(r[1])) for r in rows])
+    try:
+        early = dbapi_conn.execute(
+            "SELECT days FROM budget_early_rules ORDER BY created_at DESC, id DESC LIMIT 1"
+        ).fetchone()
+    except sqlite3.OperationalError as exc:
+        log.warning("period.early_unavailable", error=type(exc).__name__)
+        early = None
+    period.set_early_days(int(early[0]) if early else 0)
 
 
 class CurrencyMismatch(RuntimeError):

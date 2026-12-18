@@ -2,6 +2,19 @@
 
 ## [Non publié]
 
+## [0.36.0] · 2026-12-18
+
+### Ajouté
+
+- Budget : l'argent reçu en avance compte pour le mois qu'il paie. Un salaire, ou une rentrée
+  classée dans une charge fixe (la part de loyer d'une colocataire), reçu jusqu'à un nombre de
+  jours avant le début du mois budgétaire compte pour le mois qui commence : le salaire de
+  décembre versé le 20, avec un mois qui commence le 25, paie janvier. Les dépenses et les
+  autres remboursements restent dans le mois de leur date. Le nombre de jours se règle dans
+  Réglages › Budget (proposition `set_early_days`, 0 à 15) : 10 pour une instance dont le mois
+  commence déjà le jour de la paie, 0 (rien ne change) pour une instance aux mois civils
+  (migration finance 0036). Budget, flux, tendance, courbe du mois et sentinelles suivent.
+
 ## [0.35.0] · 2026-12-16
 
 ### Ajouté

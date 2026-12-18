@@ -1247,6 +1247,7 @@ export interface SettingsOut {
   current_month: string;
   current_period: PeriodOut;
   rules: MonthRuleOut[];
+  early_days: number;
   stale_days: number;
 }
 

@@ -97,8 +97,8 @@ def test_single_domain_is_loaded_at_start(
     names = [t["name"] for t in box.definitions()]
     assert names[:2] == [CAPABILITIES, LOAD]
     assert (
-        len(names) == 61
-    )  # 2 outils de routage + 56 outils Finance (M11, biens, frais, plan, catégories)
+        len(names) == 62
+    )  # 2 outils de routage + 57 outils Finance (M11, biens, frais, plan, catégories)
     agg = box_for(client, ctx, "aggregates")
     assert len(agg.definitions()) == 2 + 22  # routage + outils de totaux (M11)
 

@@ -148,4 +148,5 @@ class SettingsOut(Out):
     current_month: str
     current_period: PeriodOut
     rules: list[MonthRuleOut]
+    early_days: int  # un salaire reçu jusqu'à tant de jours avant le début compte au mois suivant
     stale_days: int  # un compte sans donnée depuis plus longtemps est à rafraîchir

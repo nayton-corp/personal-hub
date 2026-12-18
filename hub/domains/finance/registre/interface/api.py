@@ -37,6 +37,7 @@ def build_router(host: http.Host) -> APIRouter:
     def _settings() -> dict[str, Any]:
         with engine.connect() as conn:  # relit les règles (FinanceDomain)
             rules = period_kinds.rules_read(conn)
+            early = period_kinds.early_read(conn)
         today = host.today()
         month = period.month_of(today)
         start, end = period.bounds(month)
@@ -45,6 +46,7 @@ def build_router(host: http.Host) -> APIRouter:
             "current_month": month,
             "current_period": {"start": start.isoformat(), "end": end.isoformat()},
             "rules": [{"valid_from": v, "start_day": d} for v, d in dict(rules).items()],
+            "early_days": early,
             "stale_days": thresholds.current().stale_account_days,
         }
 

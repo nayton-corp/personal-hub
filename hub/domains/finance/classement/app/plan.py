@@ -27,7 +27,13 @@ from hub.domains.finance.classement.app.insights import (
     targets,
     yearly,
 )
-from hub.domains.finance.classement.app.totals import EXPENSE_GROUPS, Line, Totals, scope_clause
+from hub.domains.finance.classement.app.totals import (
+    EXPENSE_GROUPS,
+    Line,
+    Totals,
+    scope_clause,
+    window,
+)
 from hub.domains.finance.registre.app.fx import FxTable
 from hub.domains.finance.registre.model import period as period_rules
 from hub.domains.finance.registre.model.amounts import (
@@ -89,8 +95,7 @@ _DAILY = (
     "ELSE 'income' END, sum(v.amount_minor), v.currency "
     "FROM v_budget_allocation v JOIN entries e ON e.seq = v.entry_seq "
     "JOIN accounts a ON a.id = v.account_id LEFT JOIN categories c ON c.id = v.category_id "
-    "WHERE {scope} AND e.kind != 'opening' AND v.booking_date >= :s AND v.booking_date < :e "
-    "GROUP BY 1, 2, 3, 5"
+    "WHERE {scope} AND e.kind != 'opening' AND {dates} GROUP BY 1, 2, 3, 5"
 )
 
 
@@ -104,14 +109,12 @@ def daily(conn: Connection, month: str, skip: frozenset[str], until: date | None
     if last < start:
         return []
     scope, params = scope_clause(conn)
+    dates, bounds = window(
+        start.isoformat(), after.isoformat(), (last + timedelta(days=1)).isoformat()
+    )
     rows = conn.execute(
-        text(_DAILY.format(scope=scope)),
-        {
-            **params,
-            "unc": UNCATEGORIZED,
-            "s": start.isoformat(),
-            "e": (last + timedelta(days=1)).isoformat(),
-        },
+        text(_DAILY.format(scope=scope, dates=dates)),
+        {**params, **bounds, "unc": UNCATEGORIZED},
     ).fetchall()
     base = base_currency()
     fx: FxTable | None = None
@@ -126,7 +129,8 @@ def daily(conn: Connection, month: str, skip: frozenset[str], until: date | None
             if converted is None:
                 continue  # sans change ce jour-là : le budget le signale déjà (missing_fx)
             minor = converted
-        slot = by_day.setdefault(str(day), {})
+        # reçu en avance pour ce mois : compte à son premier jour
+        slot = by_day.setdefault(max(str(day), start.isoformat()), {})
         slot[str(cat)] = slot.get(str(cat), 0) - minor
     running: dict[str, int] = {}
     out: list[int] = []
