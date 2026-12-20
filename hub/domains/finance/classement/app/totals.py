@@ -15,6 +15,7 @@ from typing import Any
 
 from sqlalchemy import Connection, text
 
+from hub.domains.finance.registre.app.early import EARLY
 from hub.domains.finance.registre.app.fx import FxTable
 from hub.domains.finance.registre.app.reads import budget_accounts, in_list
 from hub.domains.finance.registre.model import period
@@ -84,12 +85,10 @@ def scope_clause(conn: Connection) -> tuple[str, dict[str, str]]:
     return _SCOPE.format(ids=ids), params
 
 
-# L'argent reçu en avance (period.early_days) : un salaire ou une rentrée classée dans une charge
-# fixe (une part de loyer remboursée) reçus peu avant le début d'un mois budgétaire
-# comptent pour ce mois-là. Les dépenses et les autres rentrées restent au mois de leur date.
-EARLY = "(v.amount_minor > 0 AND (v.category_id = 'salaire' OR c.grp = 'fixed'))"
-
-
+# L'argent reçu en avance (period.early_days, registre/app/early.py) : un salaire, un
+# remboursement ou une rentrée sur une charge fixe reçus peu avant le début d'un mois budgétaire
+# comptent pour ce mois-là, sauf s'ils sont gardés dans leur mois. Les dépenses restent au mois
+# de leur date.
 def window(start: str, after: str, until: str | None = None) -> tuple[str, dict[str, str]]:
     """La clause des dates d'une période du budget (alias v, c) de `start` à `after` exclu, deux
     débuts de mois budgétaires : sans ce qui arrive en avance pour le mois d'après, avec ce qui

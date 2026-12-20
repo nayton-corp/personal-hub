@@ -2,6 +2,20 @@
 
 ## [Non publié]
 
+## [0.37.0] · 2026-12-20
+
+### Ajouté
+
+- Budget : l'argent reçu en avance comprend aussi la catégorie « Remboursements ». Un
+  remboursement qui y est classé, reçu dans les jours d'avance réglés avant le début du mois
+  budgétaire, compte pour le mois qui commence, comme un salaire. Une rentrée ne se classe dans
+  l'app que dans une catégorie de revenu : c'est là que vont les remboursements globaux.
+- Journal : le détail d'une rentrée reçue en avance dit pour quel mois elle compte, et
+  « Garder dans le budget de … » la remet dans le mois de sa date quand elle couvre des frais
+  du mois en cours (proposition réversible `keep_in_month`, Face ID ; migration finance 0037,
+  table `budget_keep`). `GET /api/finance/entries/{id}` donne `budget` (`month`, `counts_in`,
+  `early`, `kept`).
+
 ## [0.36.0] · 2026-12-18
 
 ### Ajouté

@@ -99,6 +99,7 @@ from hub.domains.finance.registre.app.correct_kinds import (
     CorrectEntryHandler,
     correct_inverse,
 )
+from hub.domains.finance.registre.app.early import KeepInMonth, KeepInMonthHandler, keep_inverse
 from hub.domains.finance.registre.app.entry_kinds import (
     AddNote,
     AddNoteHandler,
@@ -220,6 +221,13 @@ def build_kinds(domain: Finance) -> Mapping[str, ProposalKind]:
             SetMonthStartHandler(domain),
             reversible=True,
             inverse=month_start_inverse,
+            ai_allowed=True,
+        ),
+        "keep_in_month": ProposalKind(
+            KeepInMonth,
+            KeepInMonthHandler(),
+            reversible=True,
+            inverse=keep_inverse,
             ai_allowed=True,
         ),
         "set_early_days": ProposalKind(

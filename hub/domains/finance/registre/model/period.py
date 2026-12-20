@@ -9,10 +9,11 @@ pour les mois budgétaires à partir de son `valid_from` (« AAAA-MM »), la plu
 posée sur un même mois l'emporte, et les mois d'avant gardent leur découpage. Chaque connexion
 relit les règles (FinanceDomain), pour que l'API, le planificateur et le CLI s'accordent.
 
-L'argent qui arrive en avance (table `budget_early_rules`) : un salaire ou une rentrée classée
-dans une charge fixe reçus dans les `early_days` jours avant le début d'un mois budgétaire
-comptent pour ce mois-là (un salaire versé quelques jours plus tôt paie le mois qui commence le 25).
-Les dépenses, elles, restent toujours dans le mois de leur date.
+L'argent qui arrive en avance (table `budget_early_rules`) : un salaire, un remboursement ou une
+rentrée classée dans une charge fixe reçus dans les `early_days` jours avant le début d'un mois
+budgétaire comptent pour ce mois-là (un salaire versé quelques jours plus tôt paie le mois qui
+commence). Une écriture gardée dans son mois (`budget_keep`) n'y va pas ; registre/app/early.py
+dit lesquelles. Les dépenses, elles, restent toujours dans le mois de leur date.
 """
 
 from __future__ import annotations
@@ -108,8 +109,8 @@ def month_of(day: date) -> str:
 
 def budget_month(day: date, early: bool) -> str:
     """Le mois budgétaire où compte une écriture du `day` : celui qui le contient, ou le suivant
-    pour de l'argent reçu en avance (`early` : un salaire, une rentrée sur une charge fixe) dans
-    les `early_days` jours avant son début."""
+    pour de l'argent reçu en avance (`early` : un salaire, un remboursement, une rentrée sur une
+    charge fixe) dans les `early_days` jours avant son début."""
     month = month_of(day)
     if not early or not _early["days"]:
         return month

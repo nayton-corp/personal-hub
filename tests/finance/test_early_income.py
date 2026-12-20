@@ -8,10 +8,12 @@ import importlib
 import sqlite3
 from datetime import date
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from hub.core.context import HubContext
+from hub.core.errors import Problem
 from hub.domains.finance.classement.app import plan, totals
 from hub.domains.finance.domain import FinanceDomain
 from hub.domains.finance.registre.app import ledger
@@ -135,3 +137,69 @@ def test_the_migration_starts_at_ten_days_when_the_month_follows_the_payday() ->
         for statement in migration.STATEMENTS:
             db.execute(statement)
         assert db.execute("SELECT days FROM budget_early_rules").fetchall() == [(expected,)]
+
+
+def test_an_early_refund_counts_in_the_next_month(
+    client: TestClient,  # noqa: F811
+    ctx: HubContext,  # noqa: F811
+    year: FinanceDomain,  # noqa: F811
+) -> None:
+    """Un remboursement global (catégorie « Remboursements », un revenu) suit la même règle : une
+    rentrée ne se classe dans l'app que dans une catégorie de revenu."""
+    from tests.finance.test_double_sas import accept, create
+
+    app_session(ctx, client)
+    assert accept(ctx, create(ctx, "set_month_start", {"start_day": 26})).status == "applied"
+    _categorize(year, "Remboursement Inconnu", "remboursements")
+
+    def income(month: str) -> int:
+        return minor(client.get(f"/api/finance/summary?month={month}").json()["income"])
+
+    assert (income("2026-10"), income("2026-11")) == (502_000, 0)
+    assert accept(ctx, create(ctx, "set_early_days", {"days": 3})).status == "applied"
+    # le remboursement du 23 octobre et le salaire du 25 comptent pour le mois du 26 octobre
+    assert (income("2026-10"), income("2026-11")) == (500_000, 502_000)
+
+
+def test_an_early_credit_can_stay_in_its_month(
+    client: TestClient,  # noqa: F811
+    ctx: HubContext,  # noqa: F811
+    year: FinanceDomain,  # noqa: F811
+) -> None:
+    """« Garder dans son mois » (`keep_in_month`) : une rentrée reçue en avance qui couvre des
+    frais du mois en cours y reste ; l'inverse la rend à la règle."""
+    from hub.core import proposals
+    from tests.finance.test_double_sas import APP, accept, create
+
+    app_session(ctx, client)
+    assert accept(ctx, create(ctx, "set_month_start", {"start_day": 26})).status == "applied"
+    assert accept(ctx, create(ctx, "set_early_days", {"days": 3})).status == "applied"
+    _categorize(year, "Remboursement Inconnu", "remboursements")
+    with year.engine().connect() as conn:
+        refund = conn.execute(
+            text("SELECT id FROM entries WHERE counterparty = 'Remboursement Inconnu'")
+        ).scalar_one()
+        groceries = conn.execute(
+            text("SELECT id FROM entries WHERE counterparty = 'Kiosque Inconnu'")
+        ).scalar_one()
+
+    def income(month: str) -> int:
+        return minor(client.get(f"/api/finance/summary?month={month}").json()["income"])
+
+    detail = client.get(f"/api/finance/entries/{refund}").json()["budget"]
+    assert detail == {"month": "2026-10", "counts_in": "2026-11", "early": True, "kept": False}
+    # une dépense n'est jamais en avance : rien à garder
+    assert client.get(f"/api/finance/entries/{groceries}").json()["budget"]["early"] is False
+    with pytest.raises(Problem):
+        create(ctx, "keep_in_month", {"entry_id": groceries})
+    p = create(ctx, "keep_in_month", {"entry_id": refund})
+    assert p.preview["summary"] == "Rentrée de 20.00 CHF comptée dans le budget de 2026-10"
+    assert accept(ctx, p).status == "applied"
+    detail = client.get(f"/api/finance/entries/{refund}").json()["budget"]
+    assert (detail["counts_in"], detail["kept"]) == ("2026-10", True)
+    assert (income("2026-10"), income("2026-11")) == (502_000, 500_000)
+    # l'inverse la rend à la règle des jours d'avance
+    with ctx.core.engine.connect() as conn:
+        fresh = proposals.get(conn, p.id)
+    assert proposals.revert(ctx, APP, fresh, None).status == "applied"
+    assert (income("2026-10"), income("2026-11")) == (500_000, 502_000)
