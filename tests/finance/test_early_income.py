@@ -203,3 +203,29 @@ def test_an_early_credit_can_stay_in_its_month(
         fresh = proposals.get(conn, p.id)
     assert proposals.revert(ctx, APP, fresh, None).status == "applied"
     assert (income("2026-10"), income("2026-11")) == (500_000, 502_000)
+
+
+def test_money_received_ahead_is_not_left_to_spend(
+    client: TestClient,  # noqa: F811
+    ctx: HubContext,  # noqa: F811
+    year: FinanceDomain,  # noqa: F811
+) -> None:
+    """Le reste à dépenser réel part du solde : un salaire déjà arrivé pour le mois suivant y est,
+    mais il n'est pas à dépenser ce mois-ci."""
+    from tests.finance.test_double_sas import accept, create
+
+    app_session(ctx, client)
+    # le mois commence le 28 : le 27 octobre (aujourd'hui), « 2026-10 » finit demain, et le
+    # salaire du 25 est arrivé en avance pour novembre
+    assert accept(ctx, create(ctx, "set_month_start", {"start_day": 28})).status == "applied"
+
+    def real() -> dict[str, object]:
+        return client.get("/api/finance/budget?month=2026-10").json()["spendable"]
+
+    before = real()
+    assert minor(before["ahead"]) == 0
+    assert accept(ctx, create(ctx, "set_early_days", {"days": 3})).status == "applied"
+    after = real()
+    assert (minor(after["ahead"]), after["ahead_for"]) == (500_000, "2026-11")
+    assert minor(after["balance"]) == minor(before["balance"])
+    assert minor(after["rest"]) == minor(before["rest"]) - 500_000

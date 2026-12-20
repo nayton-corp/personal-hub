@@ -36,6 +36,7 @@ SHEETS.bhead = () => {
   const real = r ? `<h3>Le réel</h3>
       ${kv("wallet", "var(--s2)", "Sur tes comptes de dépense", signedAmount(u(r.balance)), `${r.accounts} compte${r.accounts > 1 ? "s" : ""}${asOf ? `, soldes ${asOf}` : ""}`)}
       ${u(r.pending) ? kv("calendar", "var(--s4)", "Charges encore dues", `−${amount(u(r.pending))}`, "charges fixes pas encore passées ce mois") : ""}
+      ${u(r.ahead) ? kv("arrowin", "var(--s5)", `Reçu en avance pour ${esc(monthName(r.ahead_for).split(" ")[0])}`, `−${amount(u(r.ahead))}`, "déjà sur ton compte, compté dans le budget du mois suivant") : ""}
       ${u(r.savings_left) ? kv("piggy", "var(--s2)", "Épargne encore à verser", `−${amount(u(r.savings_left))}`, "épargne visée pas encore versée ce mois") : ""}
       ${kv("check", "var(--accent)", LABEL, signedAmount(u(r.rest)), "ce qui reste vraiment, une fois payé ce qui doit sortir")}` : "";
   return {
