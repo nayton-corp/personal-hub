@@ -18,7 +18,7 @@ const VIEWS = `
       <header class="topbar" id="pat-top">
         <div class="topbar-row">
           <nav class="crumbs" id="patCrumbs" aria-label="Chemin" hidden></nav>
-          <h1 class="topbar-title" id="t-patrimoine"><span id="pat-name">Patrimoine</span><span class="topbar-sub" data-fresh></span></h1>
+          <h1 class="topbar-title" id="t-patrimoine">Patrimoine<span class="topbar-sub" data-fresh></span></h1>
           <button class="icon-btn" type="button" data-a="hide" aria-pressed="false"></button>
           <button class="icon-btn" type="button" data-a="settings" aria-label="Réglages"></button>
         </div>
@@ -26,11 +26,6 @@ const VIEWS = `
       <div class="filterbar viewctl" id="filterbar"></div>
       <div id="patBody"></div>
     </section>
-
-    <!-- ================= PLACEMENTS ================= -->
-    <!-- le même écran que le patrimoine (wealth.js), sur les seuls comptes de placement : ses
-         balises y sont déplacées quand l'onglet s'ouvre -->
-    <section class="view" id="placements" data-view="placements" aria-labelledby="t-patrimoine" hidden><header class="topbar" hidden><div class="topbar-row"><h1 class="topbar-title"></h1></div></header></section>
 
     <!-- ================= BUDGET ================= -->
     <section class="view" id="budget" data-view="budget" aria-labelledby="t-budget" hidden>

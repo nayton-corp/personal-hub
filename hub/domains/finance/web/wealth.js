@@ -3,7 +3,7 @@
 // ou des actifs. Toucher un compte ou un actif ouvre sa page (wpages.js), avec retour et chemin ;
 // la barre de contexte dit toujours ce que l'écran montre. État et lignes : wstate.js ; courbe :
 // wmodel.js et wchart.js ; haut de l'écran : whero.js ; panneaux : wsheets.js.
-import { BY, FILTERS, FOLD, INV_KINDS, PRESETS, S, SCOPE, TABS, setScope, accLabel, activeCount, fName, here, lines, match, paths, range, remember, scopeLines, sum, trail } from "./wstate.js";
+import { BY, FILTERS, FOLD, PRESETS, S, TABS, accLabel, activeCount, asOf, fName, here, lines, match, paths, perfPath, range, remember, scopeLines, sum, trail } from "./wstate.js";
 import { SH, SHEETS, announce, closeSheet, errBox, esc, fill, n0, openSheet, sheetEntryOpen, skel, toast } from "../../ui.js";
 import { accountPage, assetPage } from "./wpages.js";
 import { allocBrief, allocDetail } from "./walloc.js";
@@ -11,7 +11,7 @@ import { chartSVG, flagHTML, gutter, legendHTML, nearest, rulerHTML } from "./wc
 import { displayBody, drawLand, drawTop, heroHTML, periodsHTML } from "./whero.js";
 import { perfSection, rate, ratePct, signedMoney, units } from "./perf.js";
 import { kindFor, model } from "./wmodel.js";
-import { moneyRate, rateWord } from "./wcurve.js";
+import { moneyRate, perfSel, rateWord, stepFor } from "./wcurve.js";
 import { byLabel } from "./wsheets.js";
 import { stratBrief, todoRows } from "./strategies.js";
 import { row } from "../../accueil.js";
@@ -24,9 +24,6 @@ import { linkTo } from "./journal.js";
 import { store } from "../../store.js";
 
 const $ = (id) => document.getElementById(id);
-// Patrimoine et Placements partagent cet écran : ses balises suivent l'onglet ouvert
-const wTab = () => (store.params.tab === "placements" ? "placements" : "patrimoine");
-const onWealth = () => store.params.tab === "patrimoine" || store.params.tab === "placements";
 const H = 210;
 let M = { pts: [], sel: [] }; // modèle de la page affichée
 let shown = null; // page affichée au dernier rendu
@@ -40,10 +37,10 @@ export function init() {
   document.addEventListener("pointermove", (e) => pointer(e, "move"));
   document.addEventListener("pointerup", (e) => pointer(e, "up"));
   document.addEventListener("keydown", keys);
-  window.addEventListener("resize", () => { if (onWealth()) render(); });
+  window.addEventListener("resize", () => { if (store.params.tab === "patrimoine") render(); });
   // la barre du haut change de hauteur (chemin d'un compte ou d'un actif, police chargée) :
   // les onglets Comptes / Actifs se collent toujours juste dessous, jamais à moitié cachés
-  new ResizeObserver(() => $(wTab()).style.setProperty("--topbar-h", `${$("pat-top").offsetHeight}px`)).observe($("pat-top"));
+  new ResizeObserver(() => $("patrimoine").style.setProperty("--topbar-h", `${$("pat-top").offsetHeight}px`)).observe($("pat-top"));
   // téléphone tourné en paysage sur le patrimoine : la courbe passe en plein écran ; revenu en
   // portrait, elle en ressort, sauf si le plein écran avait été ouvert à la main
   // retour du navigateur pendant le plein écran, ou écran quitté par la barre du bas : la courbe
@@ -52,12 +49,12 @@ export function init() {
     if (S.full && !(history.state && history.state.land)) { S.full = false; drawLand(null); store.notify(); }
   });
   store.on(() => {
-    if (S.full && !onWealth()) { S.full = false; drawLand(null); }
+    if (S.full && store.params.tab !== "patrimoine") { S.full = false; drawLand(null); }
   });
   const turned = matchMedia("(orientation: landscape) and (max-height: 540px)");
   let auto = false;
   turned.addEventListener("change", (e) => {
-    if (!onWealth() || $(wTab()).hidden) return;
+    if (store.params.tab !== "patrimoine" || $("patrimoine").hidden) return;
     if (e.matches && !S.full) { auto = true; actions["w-full"]("1"); }
     else if (!e.matches && auto && S.full) { auto = false; actions["w-full"]("0"); }
   });
@@ -74,7 +71,7 @@ function ptIndex(e, wrap) {
   return nearest(M, Math.max(0, Math.min(1, t)));
 }
 function pointer(e, phase) {
-  if (!onWealth() || M.pts.length < 2) return;
+  if (store.params.tab !== "patrimoine" || M.pts.length < 2) return;
   const wrap = e.target.closest ? e.target.closest("[data-chart]") : null;
   if (phase === "down") {
     if (!wrap) return;
@@ -105,7 +102,7 @@ function pointer(e, phase) {
 }
 function keys(e) {
   if (e.key === "Escape" && S.full) return actions["w-full"]("0");
-  if (!onWealth()) return;
+  if (store.params.tab !== "patrimoine") return;
   const svg = e.target.closest && e.target.closest("[data-chart] svg");
   if (!svg || !["ArrowLeft", "ArrowRight", "Home", "End", "Escape"].includes(e.key) || M.pts.length < 2) return;
   e.preventDefault();
@@ -128,10 +125,6 @@ const emptyText = () => (M.status === "error" ? `Courbe indisponible : ${M.error
 // --- rendu ------------------------------------------------------------------------------------
 
 export function render() {
-  const tab = wTab(), host = $(tab);
-  if (setScope(tab === "placements")) shown = null;
-  if ($("pat-top").parentNode !== host) for (const id of ["pat-top", "filterbar", "patBody"]) host.append($(id));
-  $("pat-name").textContent = SCOPE.inv ? "Placements" : "Patrimoine";
   const ae = store.use(paths.accounts), he = store.use(paths.holdings), hi = store.use(paths.history), de = store.use(paths.debts);
   store.use(paths.fresh);
   store.use(paths.goods);
@@ -158,6 +151,13 @@ export function render() {
   fill($("wsecs"), r.t === "acc" ? accountPage(M, r) : r.t === "asset" ? assetPage(M, all, r) : homeSections(all));
 }
 
+// le panneau Rendement / Risque lit Mes placements, pas tout le patrimoine
+function invCtx(all) {
+  const sel = scopeLines(all, { t: "home" }), inv = invModel(sel, all);
+  if (!inv) return perfCtx(all);
+  return { ...perfCtx(all), perf: inv.perf, src: { status: inv.status, error: inv.error }, sel: inv.sel, pts: inv.pts };
+}
+
 // --- patrimoine : répartition, performance, comptes et actifs --------------------------------
 
 const perfCtx = (all) => ({
@@ -166,61 +166,72 @@ const perfCtx = (all) => ({
 });
 
 // trois cartes résumé : leur détail s'ouvre dans un grand panneau, Stratégies compris
+// les comptes qui suivent les marchés : leur rendement se lit à part, sans l'argent qui dort
+const INV_KINDS = new Set(["securities", "pension", "crypto"]);
+
+// Mes placements : la sélection de l'écran réduite aux placements, et sa performance
+function invModel(sel, all) {
+  const inv = sel.filter((l) => INV_KINDS.has(l.kind));
+  const rg = range();
+  if (!inv.length || !rg.from) return null;
+  const e = store.use(perfPath(rg.from, rg.to, stepFor(rg.from, rg.to || asOf()), perfSel(inv, all)));
+  const items = e.data ? e.data.items : [];
+  const pts = items.map((it) => ({ d: it.on_date, dd: rate(it.drawdown) }));
+  return { sel: inv, value: sum(inv), perf: e.data, status: e.status, error: e.error, pts, only: inv.length === sel.filter((l) => l.kind !== "debt").length };
+}
+
 function cards(sel) {
-  const a = allocBrief(sel), p = M.perf && M.perf.summary, st = stratBrief();
+  const a = allocBrief(sel), st = stratBrief();
   const card = (a2, v, l, val, sub, cls = "") => `<button class="sumcard${cls}" type="button" data-a="${a2}"${v ?
     ` data-v="${v}"` : ""} aria-haspopup="dialog"><span class="l">${l}</span><span class="v">${val}</span><span class="s">${sub}</span></button>`;
-  const k = M.perf && M.perf.risk, dd = k ? rate(k.max_drawdown) : null, vol = k ? rate(k.volatility) : null;
-  const risk = card("w-card", "risk", "Risque", dd == null ? "—" : dd < 0 ? `<span class="neg">${ratePct(dd)}</span>` : "Aucune baisse",
-    vol == null ? "pas assez de recul" : `volatilité ${ratePct(vol).replace("+", "")} par an`);
+  const top = `<div class="sumcards wcards">${card("w-card", "alloc", "Répartition", a.v, a.s, " wide")}</div>`;
+  const inv = invModel(sel, lines() || []);
+  if (!inv) return top;
+  const p = inv.perf && inv.perf.summary, k = inv.perf && inv.perf.risk;
+  const dd = k ? rate(k.max_drawdown) : null, vol = k ? rate(k.volatility) : null;
+  const pts = inv.pts, days = pts.length > 1 ? Math.round((Date.parse(pts[pts.length - 1].d) - Date.parse(pts[0].d)) / 864e5) : 0;
   // le rendement de ton argent, comme la carte du haut : jamais le pondéré dans le temps
-  const pts = M.pts, days = pts.length > 1 ? Math.round((Date.parse(pts[pts.length - 1].d) - Date.parse(pts[0].d)) / 864e5) : 0;
   const g = p ? units(p.gain) : null, mine = p ? moneyRate(rate(p.personal), days, rate(p.mwr), rate(p.on_stake)) : null, r = mine ? mine.v : null;
   const rend = card("w-card", "rend", "Rendement", g == null ? "—" : `<span class="${g >= 0 ? "pos" : "neg"}">${signedMoney(g)} ${base()}</span>`,
     `${r == null ? "" : `${ratePct(r)}${rateWord(mine)} · `}${esc(range().label)}`);
-  const alloc = card("w-card", "alloc", "Répartition", a.v, a.s);
-  if (!SCOPE.inv) {
-    // Patrimoine : le bilan ; tout ce qui se juge au rendement est dans Placements
-    const inv = (lines() || []).filter((l) => INV_KINDS.has(l.kind)), v = sum(inv);
-    const go2 = inv.length ? `<button class="sumcard" type="button" data-a="tab" data-v="placements"><span class="l">Placements</span><span class="v">${n0(v)} ${base()}</span>
-      <span class="s">rendement, frais, revenus ›</span></button>` : "";
-    return `<div class="sumcards wcards">${alloc}${go2}</div>`;
-  }
-  return `${lookout()}<div class="sumcards wcards">${rend}${risk}${alloc}${more.moreCards()}
-    ${card("w-card", "strat", "Stratégies", `${st.v}${st.hot ? ' <span class="pill info">à voir</span>' : ""}`, st.s, " wide")}</div>`;
+  const risk = card("w-card", "risk", "Risque", dd == null ? "—" : dd < 0 ? `<span class="neg">${ratePct(dd)}</span>` : "Aucune baisse",
+    vol == null ? "pas assez de recul" : `volatilité ${ratePct(vol).replace("+", "")} par an`);
+  const head = `<div class="inv-head"><h2 class="section-title" id="t-inv">Mes placements</h2><span class="inv-sub"><span class="num">${n0(inv.value)} ${base()}</span> · ${inv.only ? "toute la sélection" : "titres, prévoyance, crypto"}</span></div>`;
+  return `${top}<section class="inv" aria-labelledby="t-inv">${head}${lookout()}
+    <div class="sumcards wcards">${rend}${risk}${more.moreCards()}
+    ${card("w-card", "strat", "Stratégies", `${st.v}${st.hot ? ' <span class="pill info">à voir</span>' : ""}`, st.s, " wide")}</div></section>`;
 }
 
-// Placements, en bas : les outils qui regardent tes placements autrement (maquette : à venir)
-function tools() {
-  const r = (icon, t, sub) => row({ ic: icon, c: "var(--accent)", t, s: sub, a: "noop" });
-  return `<section class="card lookout" aria-labelledby="t-tools"><h2 class="section-title" id="t-tools">Outils</h2>
-    ${r("list", "Mes opérations", "Achats, ventes, revenus et versements de tous tes comptes de placement")}
-    ${r("clock", "Ta répartition rejouée", "Tes actifs d'aujourd'hui rejoués sur 5 ans · bientôt")}
-    ${r("trend", "Et demain ?", "Projection prudente et résistance aux crises · bientôt")}</section>`;
-}
-
-// Placements, « À regarder » : ce qui demande un geste, de zéro à trois lignes, rien sinon
+// « À regarder » : ce qui demande un geste sur tes placements, de zéro à trois lignes
 function lookout() {
   const out = [...todoRows()];
   const k = store.use(`/finance/kpis?month=${store.today}`).data, p3 = k && k.pillar3a;
   if (p3 && p3.margin.minor > 0) out.push({ ic: "piggy", c: "var(--s1)", t: `Marge 3a ${p3.year} : ${n0(units(p3.margin))} ${base()}`, s: "Jusqu'au 31 décembre", a: "ret3a" });
   const f = store.use("/finance/fees").data, unk = f ? f.items.filter((i) => i.ter_pct == null).length : 0;
   if (unk) out.push({ ic: "alert", c: "var(--s3)", t: `${unk} fonds sans frais connus`, s: "Le hub les cherche chaque nuit ; tu peux les saisir", a: "w-more", v: "fees" });
-  if (!out.length) return "";
-  return `<section class="card lookout" aria-labelledby="t-look"><h2 class="section-title" id="t-look">À regarder</h2>${out.slice(0, 3).map(row).join("")}</section>`;
+  return out.length ? `<div class="card inv-look">${out.slice(0, 3).map(row).join("")}</div>` : "";
+}
+
+// en bas du patrimoine : les outils qui regardent tes placements autrement (maquette : à venir)
+function tools() {
+  const r = (icon, t, sub) => row({ ic: icon, c: "var(--accent)", t, s: sub, a: "noop" });
+  return `<section class="card inv-tools" aria-labelledby="t-tools"><h2 class="section-title" id="t-tools">Outils</h2>
+    ${r("list", "Mes opérations", "Achats, ventes, revenus et versements de tes placements")}
+    ${r("clock", "Ta répartition rejouée", "Tes actifs d'aujourd'hui rejoués sur 5 ans · bientôt")}
+    ${r("trend", "Et demain ?", "Projection prudente et résistance aux crises · bientôt")}</section>`;
 }
 
 SHEETS.walloc = () => ({ title: "Répartition", tall: true, body: allocDetail(scopeLines(lines() || [], { t: "home" })) });
 SHEETS.wperf = () => ({
   title: "Performance", tall: true,
   body: `<div class="seg small" id="tabSeg" role="group" aria-label="Thème">${TABS.map(([k, l]) =>
-    `<button type="button" data-a="w-tab" data-v="${k}" aria-pressed="${S.tab === k}">${l}</button>`).join("")}</div><p class="hint">${esc(range().label)}</p>${perfSection(perfCtx(lines() || []))}`,
+    `<button type="button" data-a="w-tab" data-v="${k}" aria-pressed="${S.tab === k}">${l}</button>`).join("")}</div><p class="hint">Sur tes placements · ${esc(range().label)}</p>${perfSection(invCtx(lines() || []))}`,
 });
 SHEETS.wdisplay = () => ({ title: "Affichage", body: displayBody(M, lines() || []) });
 
 function homeSections(all) {
   const sel = scopeLines(all, { t: "home" });
-  return cards(sel) + list.listSection(sel, M) + (SCOPE.inv ? tools() : "");
+  return cards(sel) + list.listSection(sel, M) + (sel.some((l) => INV_KINDS.has(l.kind)) ? tools() : "");
 }
 
 // --- actions ----------------------------------------------------------------------------------
@@ -241,7 +252,7 @@ function autoBy() {
 }
 const announceSel = () => announce(`Sélection : ${n0(sum((lines() || []).filter((l) => match(l))))} ${base()}`);
 const set = (patch) => { Object.assign(S, patch); remember(); store.notify(); };
-const openPage = (page) => go(wTab(), { page: page.slice(-4) });
+const openPage = (page) => go("patrimoine", { page: page.slice(-4) });
 
 export function only(key, v) {
   for (const f of FILTERS) S.filters[f.key].clear();
@@ -286,7 +297,7 @@ export const actions = {
     const i = v.indexOf("|");
     only(v.slice(0, i), v.slice(i + 1));
     remember();
-    if (!onWealth() || trail().length) go("patrimoine", { top: true });
+    if (store.params.tab !== "patrimoine" || trail().length) go("patrimoine", { top: true });
     else window.scrollTo({ top: 0 });
     store.notify();
     announceSel();
@@ -322,7 +333,7 @@ export const actions = {
   },
   "w-jump": (v) => actions["w-open"](v),
   "w-crumb": (v) => openPage(trail().slice(0, Number(v))),
-  "w-home": () => { closeSheet(true); go(wTab(), { page: null }); },
+  "w-home": () => { closeSheet(true); go("patrimoine", { page: null }); },
   "w-switch": () => openSheet("switch"),
   "w-switch-acc": (v) => { closeSheet(true); openPage([{ t: "acc", id: v }]); },
   "w-gross": (v) => { set({ gross: v === "gross", scrub: null, ruler: null }); announce(S.gross ? "Brut : dettes exclues" : "Net : dettes comprises"); },

@@ -80,7 +80,6 @@ export function foldSection(k, title, extra, sum, body) {
 }
 
 export function remember() {
-  if (SCOPE.inv) return; // maquette : les choix de Placements ne remplacent pas ceux du patrimoine
   const { by, period, pinned, mode, unit, cmp, view, sort, dir, zero, tab, gross } = S;
   setPref("wealth", { ...pref("wealth", {}), by, period, pinned, mode, unit, cmp, view, sort, dir, zero, tab, gross, muted: [...S.muted], hidden: [...S.hidden] });
 }
@@ -184,24 +183,10 @@ export const sum = (ls) => ls.reduce((t, l) => t + l.value, 0);
 export const unitOf = (f) => (f.unit === "parts" ? "parts" : (f.unit || "").replace(/^crypto:/i, "").toUpperCase());
 
 // les lignes que montre une page : la sélection filtrée, un compte, un actif (dans un compte)
-// Placements : le même écran, sur les seuls comptes qui suivent les marchés (titres, prévoyance,
-// crypto) ; ses filtres, sa vue et ses séries se gardent à part de ceux du patrimoine
-export const INV_KINDS = new Set(["securities", "pension", "crypto"]);
-export const SCOPE = { inv: false };
-const KEPT = ["filters", "view", "hidden"];
-const other = { filters: Object.fromEntries(FILTERS.map((f) => [f.key, new Set()])), view: "asset", hidden: new Set(HIDDEN.filter((k) => k !== "dep")) };
-export function setScope(inv) {
-  if (SCOPE.inv === inv) return false;
-  for (const k of KEPT) [S[k], other[k]] = [other[k], S[k]];
-  SCOPE.inv = inv;
-  return true;
-}
-export const inScope = (l) => !SCOPE.inv || INV_KINDS.has(l.kind);
-
 export function scopeLines(all, r = here()) {
   if (r.t === "acc") return all.filter((l) => l.acc === r.id);
   if (r.t === "asset") return all.filter((l) => l.asset === r.id && (!r.from || S.where === "all" || l.acc === r.from));
-  return all.filter((l) => inScope(l) && match(l) && !(S.gross && l.kind === "debt"));
+  return all.filter((l) => match(l) && !(S.gross && l.kind === "debt"));
 }
 
 // la sélection demandée à /finance/performance (wcurve.js, perfSel) ; vide : les lignes de l'app
@@ -210,7 +195,7 @@ export const perfPath = (from, to, step, sel = "") =>
 
 // la répartition par région, secteur ou devise : la sélection de l'écran, à une date (une
 // position vendue n'y vaut plus rien : les lignes d'aujourd'hui suffisent)
-export const lookPath = (sel) => `/finance/lookthrough?dimension=${S.by}${activeCount() || S.gross || SCOPE.inv ? selIds(sel).map((i) => `&line=${encodeURIComponent(i)}`).join("") : ""}`;
+export const lookPath = (sel) => `/finance/lookthrough?dimension=${S.by}${activeCount() || S.gross ? selIds(sel).map((i) => `&line=${encodeURIComponent(i)}`).join("") : ""}`;
 
 // « compte|cash » porte aussi les revenus et frais d'un compte à positions
 function selIds(sel) {

@@ -4,7 +4,7 @@
 // /finance/prices. Les événements (gros versements, retraits, revenus) sont des totaux du jour
 // calculés par le serveur. Une date sans cours ou un compte resté sans relevé rend la courbe
 // « estimée » à cet endroit.
-import { S, SCOPE, activeCount, asOf, day, here, iso, lines, paths, perfPath, range, scopeLines } from "./wstate.js";
+import { S, activeCount, asOf, day, here, iso, lines, paths, perfPath, range, scopeLines } from "./wstate.js";
 import { rate, units } from "./perf.js";
 import { perfSel, stepFor } from "./wcurve.js";
 import { base, staleDays } from "../../format.js";
@@ -81,7 +81,7 @@ export function model(r = here()) {
   if (!rg.from) return { ...base0, status: "ok" };
   const owned = sel.filter((l) => l.kind !== "debt");
   const hasDebt = owned.length < sel.length && owned.length > 0;
-  const plain = r.t === "home" && !activeCount() && !S.gross && !SCOPE.inv;
+  const plain = r.t === "home" && !activeCount() && !S.gross;
   const step = stepFor(rg.from, rg.to || asOf());
   // un actif choisi : ses lignes seules ; sinon un compte entier garde ses positions vendues
   const narrow = r.t === "asset" || S.filters.asset.size > 0;

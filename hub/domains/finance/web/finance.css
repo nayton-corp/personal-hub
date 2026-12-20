@@ -550,9 +550,9 @@ button.lg[aria-pressed="true"] { background: var(--accent-soft); border-color: t
 .sumcard .v.neg { color: var(--neg); }
 
 /* ---------- v4 : Patrimoine (dosage C : cadre pour ce qui s'ouvre, le reste à plat) ---------- */
-#patrimoine .hero, #placements .hero { background: none; padding-bottom: 6px; }
-#patrimoine .hero-amount, #placements .hero-amount { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-#patrimoine .hero-amount > span:first-child, #placements .hero-amount > span:first-child { min-width: 0; }
+#patrimoine .hero { background: none; padding-bottom: 6px; }
+#patrimoine .hero-amount { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#patrimoine .hero-amount > span:first-child { min-width: 0; }
 .tool.disp { width: 44px; height: 44px; border-radius: var(--r-ctl); background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
 #wper .periods { margin: 12px 0 4px; }
 .wcards { padding: 6px 16px 0; }
@@ -748,3 +748,10 @@ button.lg[aria-pressed="true"] { background: var(--accent-soft); border-color: t
 .plan-lab { min-width: 0; font-size: .824rem; display: flex; flex-direction: column; align-items: flex-start; }
 .plan-extra { margin-top: 14px; }
 .plan-extra .plan-row { grid-template-columns: auto 1fr; }
+
+/* Patrimoine, Mes placements : un titre, « À regarder », puis les cartes calculées sur les placements */
+.inv { margin-top: 8px; }
+.inv-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 14px 16px 4px; }
+.inv-head .section-title { margin: 0; }
+.inv-sub { color: var(--faint); font-size: .8rem; }
+.inv-look { margin-top: 8px; }

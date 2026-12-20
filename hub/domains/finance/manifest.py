@@ -56,7 +56,6 @@ MANIFEST = Manifest(
         tabs=(
             Tab("apercu", "Aperçu", "gauge", "overview.js", order=10),
             Tab("patrimoine", "Patrimoine", "layers", "wealth.js", order=20),
-            Tab("placements", "Placements", "trend", "placements.js", order=25),
             Tab("budget", "Budget", "wallet", "budget.js", order=30),
             Tab("journal", "Journal", "list", "journal.js", order=40),
         ),
