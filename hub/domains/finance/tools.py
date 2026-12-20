@@ -106,6 +106,8 @@ DESCRIPTIONS = {
     "answer_strategy_step": "Propose la réponse à une étape atteinte d'une stratégie : c'est "
     "fait, plus tard, je passe.",
     "set_month_start": "Propose le jour où commence le mois budgétaire, dès un mois donné.",
+    "keep_in_month": "Propose de garder une rentrée reçue en avance dans le mois budgétaire de "
+    "sa date (keep=true), ou de la rendre à la règle des jours d'avance (keep=false).",
     "set_early_days": "Propose combien de jours avant le début d'un mois budgétaire un salaire "
     "ou une rentrée sur une charge fixe comptent déjà pour lui (0 : jamais, 15 au plus).",
     "categorize_rest": "Propose la même catégorie pour tout ce qui reste à classer d'un "

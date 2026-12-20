@@ -73,10 +73,21 @@ class CorrectionOut(Out):
     booking_date: str
 
 
+class EntryBudgetOut(Out):
+    """Le mois budgétaire d'une écriture : celui de sa date, celui où elle compte (une rentrée
+    reçue en avance compte au mois suivant), et si elle est gardée dans son mois."""
+
+    month: str
+    counts_in: str
+    early: bool
+    kept: bool
+
+
 class EntryDetailOut(EntryOut):
     categorizations: list[CategorizationOut]
     notes: list[NoteOut]
     corrections: list[CorrectionOut]
+    budget: EntryBudgetOut | None = None
 
 
 class TradeOut(Out):

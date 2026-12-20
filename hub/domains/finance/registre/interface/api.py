@@ -11,7 +11,7 @@ from fastapi.responses import StreamingResponse
 from hub.core.auth import AppSession
 from hub.core.errors import Problem
 from hub.domains.finance import thresholds
-from hub.domains.finance.registre.app import export, period_kinds, reads
+from hub.domains.finance.registre.app import early, export, period_kinds, reads
 from hub.domains.finance.registre.interface import http
 from hub.domains.finance.registre.interface.http import (
     DATE,
@@ -91,6 +91,8 @@ def build_router(host: http.Host) -> APIRouter:
     def entry(_p: Reader, entry_id: str) -> dict[str, Any]:
         with engine.connect() as conn:
             found = reads.entry_detail(conn, entry_id)
+            if found is not None:
+                found["budget"] = early.detail(conn, entry_id)
         if found is None:
             raise Problem("not_found")
         return found

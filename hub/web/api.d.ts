@@ -563,6 +563,13 @@ export interface DomainOut {
   connectors: string[];
 }
 
+export interface EntryBudgetOut {
+  month: string;
+  counts_in: string;
+  early: boolean;
+  kept: boolean;
+}
+
 export interface EntryDetailOut {
   id: string;
   account_id: string;
@@ -580,6 +587,7 @@ export interface EntryDetailOut {
   categorizations: CategorizationOut[];
   notes: NoteOut[];
   corrections: CorrectionOut[];
+  budget?: EntryBudgetOut | null;
 }
 
 export interface EntryListOut {

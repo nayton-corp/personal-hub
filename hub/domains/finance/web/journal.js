@@ -6,7 +6,7 @@ import { MOIS, base, dayName, date, decimals, toMinor, units as u } from "../../
 import { GROUP_LABEL, catIc, catMark, txMark } from "./meta.js";
 import { outcome, proposeAndApprove } from "./proposals.js";
 import { PERIODS, periodOf } from "./jperiods.js";
-import * as sel from "./jselect.js";
+import * as sel from "./jselect.js"; import * as early from "./jearly.js";
 import { api, lost, monthSpan, store } from "../../store.js";
 import { SHEETS, SH, amount2, announce, closeSheet, esc, failure, fill, ibox, ic, n2, openSheet, qty, renderSheet, skel, toast } from "../../ui.js";
 
@@ -367,7 +367,7 @@ SHEETS.tx = (id, sh) => {
       ${ruleKey(e) ? `<label class="check"><input type="checkbox" id="tx-always" ${sh.always ? "checked" : ""}>Toujours classer « ${esc(ruleKey(e))} » ainsi</label>` : ""}
       ${ruleKey(e) && sh.always ? `<label class="check check-in"><input type="checkbox" id="tx-only" ${sh.only ? "checked" : ""}>Seulement depuis ${esc(a ? a.name : "ce compte")}</label>` : ""}
       ${sh.err ? `<div class="err" role="alert">${esc(sh.err)}</div>` : ""}` : ""}
-      ${e.kind !== "opening" && !(e.corrections && e.corrections.length) ? `<button class="link-row" type="button" data-a="tx-correct" data-v="${esc(e.id)}">Corriger le montant, la date ou le compte${ic("chev")}</button>` : ""}${e.kind === "movement" && amt > 0 && !internal(e) ? `<button class="link-row" type="button" data-a="debt-from" data-v="${esc([e.id, e.booking_date, amt, (e.counterparty || "").replace(/\|/g, " ")].join("|"))}">Créer une dette depuis ce versement${ic("chev")}</button>` : ""}`,
+      ${early.row(e)}${e.kind !== "opening" && !(e.corrections && e.corrections.length) ? `<button class="link-row" type="button" data-a="tx-correct" data-v="${esc(e.id)}">Corriger le montant, la date ou le compte${ic("chev")}</button>` : ""}${e.kind === "movement" && amt > 0 && !internal(e) ? `<button class="link-row" type="button" data-a="debt-from" data-v="${esc([e.id, e.booking_date, amt, (e.counterparty || "").replace(/\|/g, " ")].join("|"))}">Créer une dette depuis ce versement${ic("chev")}</button>` : ""}`,
     foot: e.kind === "movement" ? `<button class="primary" type="button" data-a="tx-ok" ${changed && !sh.busy ? "" : "disabled"}>${ic("faceid")}${sh.busy ? "Validation…" : "Enregistrer avec Face ID"}</button>` : "",
   };
 };
@@ -485,7 +485,7 @@ export function init() {
 }
 
 export const actions = {
-  ...sel.actions,
+  ...sel.actions, ...early.actions,
   jretry: () => (Object.assign(tx, { error: null, key: null }), store.retry("/finance/trades?")), // après un échec
   junlink: () => (unlink(), announce("Filtre retiré")),
   "jlink-acc": (acc) => {
