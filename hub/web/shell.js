@@ -296,6 +296,10 @@ function chrome() {
   barFor(ctx);
   fill($("tabs-start"), buttons.slice(0, left).join(""));
   fill($("tabs-end"), buttons.slice(left).join(""));
+  // chaque entrée garde la même largeur, même quand un côté en a une de plus
+  $("tabs-start").style.flexGrow = String(left);
+  $("tabs-end").style.flexGrow = String(Math.max(1, buttons.length - left));
+  $("tabbar").classList.toggle("five", buttons.length >= 5);
   $("tabbar").setAttribute("aria-label", ctx ? `Navigation de ${SPACES[ctx].label}` : "Navigation principale");
 }
 

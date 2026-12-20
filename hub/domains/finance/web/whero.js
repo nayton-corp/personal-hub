@@ -3,7 +3,7 @@
 // page à l'autre. Le grand chiffre et le petit sélecteur à sa droite (Net/Brut, ou compte/Partout
 // pour un actif) suivent ; sous la courbe, la légende, la règle et les périodes. Le plein écran
 // reprend la même courbe en paysage, avec une info-bulle complète.
-import { FILTERS, S, accName as ACC_NAME, accOf, activeCount, assetOf as ASSET_OF, fName, here, longDate, sum, trail } from "./wstate.js";
+import { FILTERS, S, SCOPE, accName as ACC_NAME, accOf, activeCount, assetOf as ASSET_OF, fName, here, longDate, sum, trail } from "./wstate.js";
 import { chartSVG, legendHTML, pct, px, rulerHTML, sgnMoney, tipHTML } from "./wchart.js";
 import { esc, fill, ic, n0, nf } from "../../ui.js";
 import { assetMark, instMark } from "./meta.js";
@@ -29,7 +29,7 @@ export function drawTop(all) {
   const paged = t.length > 1 || r.t === "asset"; // un compte seul est un filtre : pas de chemin
   crumbs.hidden = !paged;
   if (paged) {
-    const path = [`<button type="button" data-a="w-crumb" data-v="0">Patrimoine</button>`, ...t.slice(0, -1).map((x, k) => `<button type="button" data-a="w-crumb" data-v="${k + 1}">${esc(crumbName(x))}</button>`)];
+    const path = [`<button type="button" data-a="w-crumb" data-v="0">${SCOPE.inv ? "Placements" : "Patrimoine"}</button>`, ...t.slice(0, -1).map((x, k) => `<button type="button" data-a="w-crumb" data-v="${k + 1}">${esc(crumbName(x))}</button>`)];
     fill(crumbs, `<button class="back-btn" type="button" data-a="back" aria-label="Retour">${ic("back")}</button>
       <span class="crumb-path">${path.join('<span class="sep">›</span>')}<span class="sep">›</span><span class="here">${r.t === "acc" ? "Compte" : "Actif"}</span></span>
       <h1 class="sr">${esc(crumbName(r))}</h1>`);
@@ -42,8 +42,8 @@ function ctxHTML(all, r) {
     // une seule pilule : elle dit ce que l'écran montre et ouvre tous les filtres
     const n = activeCount();
     let h = `<button class="scope${n ? " on" : ""}" type="button" data-a="filters" aria-haspopup="dialog" aria-label="${n ?
-      `Patrimoine filtré, ${n} filtre${n > 1 ? "s" : ""}` : "Tout le patrimoine"}, filtrer"><span class="ibox tint sm" data-css="--c:var(--accent)" aria-hidden="true">${ic(n ?
-        "filter" : "layers")}</span><span class="t">${n ? `${n} filtre${n > 1 ? "s" : ""}` : "Tout le patrimoine"}</span>${ic("down", "chev")}</button>`;
+      `${SCOPE.inv ? "Placements filtrés" : "Patrimoine filtré"}, ${n} filtre${n > 1 ? "s" : ""}` : SCOPE.inv ? "Tous les placements" : "Tout le patrimoine"}, filtrer"><span class="ibox tint sm" data-css="--c:var(--accent)" aria-hidden="true">${ic(n ?
+        "filter" : SCOPE.inv ? "trend" : "layers")}</span><span class="t">${n ? `${n} filtre${n > 1 ? "s" : ""}` : SCOPE.inv ? "Tous les placements" : "Tout le patrimoine"}</span>${ic("down", "chev")}</button>`;
     if (n) h += `<button class="scope-x" type="button" data-a="w-clear" aria-label="Effacer les filtres">${ic("close")}</button>`;
     for (const f of FILTERS) for (const v of S.filters[f.key]) {
       h += `<button class="chip" type="button" data-a="w-opt" data-v="${f.key}|${esc(v)}" aria-label="Retirer le filtre ${esc(fName(f.key, v))}">${esc(fName(f.key, v))}${ic("close")}</button>`;
@@ -75,7 +75,7 @@ export function heroHTML(m, all, r = here()) {
   const pts = m.pts;
   const right = r.t === "asset" ? whereSeg(all, r) : "";
   const disp = `<button class="tool disp" type="button" data-a="w-display" aria-haspopup="dialog" aria-label="Affichage de la courbe" title="Affichage">${ic("sliders")}</button>`;
-  const what = r.t === "acc" ? (m.onlyDebt ? "Reste à rembourser" : "Valeur du compte") : activeCount() ? "Sélection filtrée" : S.gross ? "Patrimoine brut, sans les dettes" : "Patrimoine net";
+  const what = r.t === "acc" ? (m.onlyDebt ? "Reste à rembourser" : "Valeur du compte") : activeCount() ? "Sélection filtrée" : SCOPE.inv ? "Valeur des placements" : S.gross ? "Patrimoine brut, sans les dettes" : "Patrimoine net";
   if (pts.length < 2) {
     const v = sum(m.sel || []);
     return `<div class="hero-top"><span class="hero-label">${what}</span>${right}</div><div class="hero-amount num"><span><span class="money">${nf(
@@ -191,7 +191,7 @@ export function drawLand(m, all) {
   const fw = portrait ? innerHeight : innerWidth, fh = portrait ? innerWidth : innerHeight;
   const W = Math.min(fw - 40, 1100), H = Math.max(160, fh - 150);
   const pts = m.pts, p = pts.length ? pts[S.scrub == null ? pts.length - 1 : Math.min(S.scrub, pts.length - 1)] : null;
-  const title = r.t === "home" ? (activeCount() ? "Sélection filtrée" : S.gross ? "Patrimoine brut" : "Patrimoine net") : r.t === "acc" ? ACC_NAME(r.id) : `${ASSET_OF(r.id) ? ASSET_OF(r.id).name : ""}`;
+  const title = r.t === "home" ? (activeCount() ? "Sélection filtrée" : SCOPE.inv ? "Placements" : S.gross ? "Patrimoine brut" : "Patrimoine net") : r.t === "acc" ? ACC_NAME(r.id) : `${ASSET_OF(r.id) ? ASSET_OF(r.id).name : ""}`;
   const bigV = !p ? "" : kind === "price" ? `${px(p.price)} ${esc(m.priceCcy || "")}` : kind === "pct" ? pct(p.r) : kind === "gain" ? `${sgnMoney(p.g)} ${base()}` : `${nf(p.v)} ${base()}`;
   fill(host, `<div class="land${portrait ? " rot" : ""}" role="dialog" aria-modal="true" aria-label="Courbe en plein écran"><div class="land-frame" data-css="width:${fw}px;height:${fh}px">
     <div class="land-head"><div class="ttl"><span>${esc(m.label)}</span><b>${esc(title)}</b></div>${toolbarHTML(m, r, true)}<div class="big num"><span class="money">${bigV}</span></div></div>
