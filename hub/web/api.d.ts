@@ -1277,6 +1277,8 @@ export interface SpendableOut {
   balance: MoneyOut;
   pending: MoneyOut;
   savings_left: MoneyOut;
+  ahead: MoneyOut;
+  ahead_for: string;
   rest: MoneyOut;
   per_day: MoneyOut | null;
   accounts: number;

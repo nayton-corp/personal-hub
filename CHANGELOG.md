@@ -2,6 +2,15 @@
 
 ## [Non publié]
 
+## [0.37.1] · 2026-12-20
+
+### Corrigé
+
+- Budget : le reste à dépenser réel retire l'argent reçu en avance pour le mois suivant (un
+  salaire, un remboursement ou une rentrée sur une charge fixe arrivés dans les jours d'avance) :
+  il est sur le compte, mais compte pour le budget du mois qui commence. Une ligne « Reçu en
+  avance pour … » le montre dans le détail du mois (`spendable.ahead`, `spendable.ahead_for`).
+
 ## [0.37.0] · 2026-12-20
 
 ### Ajouté

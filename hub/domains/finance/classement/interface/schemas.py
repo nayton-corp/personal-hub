@@ -102,7 +102,9 @@ class SpendableOut(Out):
     balance: MoneyOut  # solde des comptes de dépense, en devise de base
     pending: MoneyOut  # charges fixes du mois encore attendues
     savings_left: MoneyOut  # épargne visée pas encore versée
-    rest: MoneyOut  # solde − attendu − épargne à verser
+    ahead: MoneyOut  # reçu en avance : sur le compte, mais compté pour le mois suivant
+    ahead_for: str  # le mois budgétaire suivant, pour qui cet argent compte
+    rest: MoneyOut  # solde − attendu − épargne à verser − reçu en avance
     per_day: MoneyOut | None  # reste ÷ jours restants, aujourd'hui compris ; rien si négatif
     accounts: int  # nombre de comptes de dépense
     as_of: str | None  # la plus ancienne des dernières données de ces comptes
