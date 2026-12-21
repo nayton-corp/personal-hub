@@ -104,7 +104,7 @@ services:
 
   litestream:                            # réplication continue de core.db et des bases des domaines
     <<: *hardening
-    image: litestream/litestream:0.5.2@sha256:e4fd484cb1cd9d6fa58fff7127d551118e150ab75b389cf868a053152ba6c9c0
+    image: litestream/litestream:0.5.21@sha256:6b1f965e3f8d6bc6b8b6664f956526b340e10b5f7ae04dc2b51c9cbce097d1a1
     command: ["replicate", "-config", "/etc/litestream.yml"]
     volumes:
       - data:/srv/hub/data
@@ -123,7 +123,7 @@ services:
     depends_on: [api]
 
   tailscale:                             # nœud « hub » du tailnet ; tailscale serve termine le TLS
-    image: tailscale/tailscale:v1.90.6@sha256:8eb8b450a85856807e8a216c4697333e15f8701cb6d344bed851bf6aa6a9605c
+    image: tailscale/tailscale:v1.106.6@sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45
     hostname: hub
     environment:
       TS_HOSTNAME: hub
